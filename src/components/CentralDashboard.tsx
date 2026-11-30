@@ -58,11 +58,11 @@ export const CentralDashboard: React.FC<CentralDashboardProps> = ({
   const [isLoading, setIsLoading] = useState(false)
   const [apiStockrooms, setApiStockrooms] = useState<ApiStockroom[]>([])
   const [currentTime, setCurrentTime] = useState<Date>(() => new Date())
-  // Always default to 'all' so returning to Central Dashboard shows all stock rooms
+  // Always default to 'all' so returning to Central Dashboard shows all stockrooms
   const [selectedStore, setSelectedStore] = useState('all')
 
   const [searchQuery, setSearchQuery] = useState(initialSearchQuery)
-  // Debounce stock room table search query by 300ms to prevent rapid API requests
+  // Debounce stockroom table search query by 300ms to prevent rapid API requests
   const debouncedSearch = useDebounce(searchQuery, 300)
   const [sortField, setSortField] = useState<SortField>('totalAssets')
   const [sortOrder, setSortOrder] = useState<SortOrder>('desc')
@@ -352,7 +352,7 @@ export const CentralDashboard: React.FC<CentralDashboardProps> = ({
     }
   }, [rowsPerPage])
 
-  // Memoize stock room options for dropdown
+  // Memoize stockroom options for dropdown
   const stockRoomOptions: StoreItem[] = useMemo(() => {
     const list = apiStockrooms.map((s) => ({
       id: String(s.stockroomId),
@@ -362,7 +362,7 @@ export const CentralDashboard: React.FC<CentralDashboardProps> = ({
       keywords: s.stockroomName
     }))
     return isAdmin
-      ? [{ id: 'all', storeCode: '', name: 'All Stock Rooms', location: '' }, ...list]
+      ? [{ id: 'all', storeCode: '', name: 'All Stockrooms', location: '' }, ...list]
       : list
   }, [apiStockrooms, isAdmin])
 
@@ -409,7 +409,7 @@ export const CentralDashboard: React.FC<CentralDashboardProps> = ({
   const cards = [
     {
       id: 'stock-rooms',
-      title: 'Total Stock Room',
+      title: 'Total Stockroom',
       value: summary.totalStockRooms,
       icon: (
         <Building2
@@ -494,7 +494,7 @@ export const CentralDashboard: React.FC<CentralDashboardProps> = ({
               <span className="truncate">{formatDateTime(currentTime)}</span>
             </div>
 
-            {/* Stock Room Selection */}
+            {/* Stockroom Selection */}
             <StoreFilter
               currentUser={activeUser}
               selectedStore={selectedStore}

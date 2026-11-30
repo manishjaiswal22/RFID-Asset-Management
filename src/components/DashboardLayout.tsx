@@ -21,9 +21,9 @@ const getInitialMenu = (user?: AuthUser | null): NavMenu => {
   }
   const allowed = user.allowedSections
   if (allowed.includes('Central Dashboard')) return 'central'
-  if (allowed.includes('Stock Room Dashboard')) return 'store'
+  if (allowed.includes('Stockroom Dashboard')) return 'store'
   if (allowed.includes('User Master')) return 'user-master'
-  if (allowed.includes('Stock Room Master')) return 'store-master'
+  if (allowed.includes('Stockroom Master')) return 'store-master'
   if (allowed.includes('Report')) return 'report'
   return 'store'
 }
@@ -51,12 +51,12 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ onLogout, curr
       case 'central':
         return 'Central Dashboard'
       case 'store':
-        return 'Stock Room Dashboard'
+        return 'Stockroom Dashboard'
       case 'user-master':
       case 'reader-master':
         return 'User Master'
       case 'store-master':
-        return 'Stock Room Master'
+        return 'Stockroom Master'
       case 'report':
         return 'Report'
     }

@@ -13,7 +13,7 @@ DUMMY_STORE_RECORDS.forEach((d) => {
 })
 
 /**
- * Returns rich search keywords and city/state aliases for any stock room name.
+ * Returns rich search keywords and city/state aliases for any stockroom name.
  */
 export function getStockroomKeywords(name: string, id?: number | string): string {
   const parts: string[] = []
@@ -107,7 +107,7 @@ export function matchStockroomSearch(
     return true
   }
 
-  // 2. Tokenized match: every word/token in the query must match something in the stock room
+  // 2. Tokenized match: every word/token in the query must match something in the stockroom
   const tokens = rawQuery.split(/[\s-]+/).filter(Boolean)
   if (
     tokens.length > 1 &&
@@ -128,7 +128,7 @@ export function matchStockroomSearch(
 }
 
 /**
- * Filter any list of stock rooms using Central Dashboard's matching logic.
+ * Filter any list of stockrooms using Central Dashboard's matching logic.
  */
 export function filterStockrooms<
   T extends {

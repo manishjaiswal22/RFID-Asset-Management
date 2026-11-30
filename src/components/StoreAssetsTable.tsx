@@ -191,7 +191,7 @@ export default function StoreAssetsTable({
         const cleanName = nameLower.replace(/[^a-z0-9]/g, '')
         const keywordsLower = (item.keywords || '').toLowerCase()
 
-        // 1. Direct or normalized match on stock room name or keywords
+        // 1. Direct or normalized match on stockroom name or keywords
         if (
           nameLower.includes(rawQuery) ||
           (cleanQuery && cleanName.includes(cleanQuery)) ||
@@ -471,7 +471,7 @@ export default function StoreAssetsTable({
     setExportProgress(25)
     setTimeout(() => {
       setExportProgress(75)
-      const headers = ['Stock Room', 'Total Tagged Assets', 'Asset Issuance', 'Available Assets']
+      const headers = ['Stockroom', 'Total Tagged Assets', 'Asset Issuance', 'Available Assets']
       const rows = recordsToExport.map((r) => [
         r.storeName,
         r.totalAssets,
@@ -482,10 +482,10 @@ export default function StoreAssetsTable({
         headers,
         rows,
         `stock_room_assets_${new Date().toISOString().slice(0, 10)}.xlsx`,
-        'Stock Rooms'
+        'Stockrooms'
       )
       setExportProgress(100)
-      showNotification('success', `Exported ${rows.length} stock rooms to Excel.`)
+      showNotification('success', `Exported ${rows.length} stockrooms to Excel.`)
       setTimeout(() => {
         setInternalIsExporting(false)
         setExportProgress(0)
@@ -509,13 +509,13 @@ export default function StoreAssetsTable({
           cardsBottomOffset !== undefined ? 'lg:sticky lg:z-25' : 'lg:sticky lg:top-[213px] lg:z-15'
         } rounded-t-2xl`}
       >
-        {/* Left: Search input & Active Stock Room Filter Badge */}
+        {/* Left: Search input & Active Stockroom Filter Badge */}
         <div className="flex items-center gap-2 flex-1 max-w-lg flex-wrap sm:flex-nowrap">
           <div className="relative w-full max-w-sm">
             <Search className="w-3.5 h-3.5 text-[#99958D] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
-              placeholder="Search stock room, tagged assets, issuance, available..."
+              placeholder="Search stockroom, tagged assets, issuance, available..."
               value={searchQuery}
               onChange={(e) => handleSearchChange(e.target.value)}
               className="w-full h-8 pl-8 pr-7 text-xs bg-white dark:bg-[#181818] rounded-xl border border-[#EAE7DF] dark:border-[#333333] outline-none focus:border-[#1D63ED] focus:ring-1 focus:ring-[#1D63ED]/20 text-[#171717] dark:text-[#EDEDED] placeholder-[#99958D] transition-all"
@@ -539,12 +539,12 @@ export default function StoreAssetsTable({
                 {activeFilteredStore.storeName}
               </span>
               {onClearStoreFilter && (
-                <TooltipTop content="Show all stock rooms">
+                <TooltipTop content="Show all stockrooms">
                   <button
                     type="button"
                     onClick={onClearStoreFilter}
                     className="p-0.5 rounded-full hover:bg-[#00a8e7]/20 transition-colors cursor-pointer"
-                    aria-label="Show all stock rooms"
+                    aria-label="Show all stockrooms"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -673,14 +673,14 @@ export default function StoreAssetsTable({
               </div>
             ) : (
               <>
-                <p className="font-medium text-xs">No matching stock room records found.</p>
+                <p className="font-medium text-xs">No matching stockroom records found.</p>
                 {selectedStoreId !== 'all' && onClearStoreFilter && (
                   <button
                     type="button"
                     onClick={onClearStoreFilter}
                     className="mt-2 text-xs text-[#00a8e7] hover:underline cursor-pointer"
                   >
-                    Clear stock room filter and show all records
+                    Clear stockroom filter and show all records
                   </button>
                 )}
               </>
@@ -772,14 +772,14 @@ export default function StoreAssetsTable({
             }`}
           >
             <tr className="bg-[#F4F7FB] dark:bg-[#252830]">
-              {/* Column 1: Stock Room */}
+              {/* Column 1: Stockroom */}
               <th
                 onClick={() => handleSort('storeName')}
                 className="py-2 px-3 sm:px-4 text-[11px] font-bold text-[#475569] dark:text-[#94A3B8] tracking-wider uppercase cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors min-w-[260px] sm:min-w-[320px] bg-[#F4F7FB] dark:bg-[#252830]"
               >
                 <div className="flex items-center gap-1.5">
                   <Building2 className="w-3.5 h-3.5 text-[#0284C7] shrink-0" />
-                  <span>Stock Room</span>
+                  <span>Stockroom</span>
                   {renderSortIcon('storeName')}
                 </div>
               </th>
@@ -838,14 +838,14 @@ export default function StoreAssetsTable({
                     </div>
                   ) : (
                     <>
-                      <p className="font-medium text-xs">No matching stock room records found.</p>
+                      <p className="font-medium text-xs">No matching stockroom records found.</p>
                       {selectedStoreId !== 'all' && onClearStoreFilter && (
                         <button
                           type="button"
                           onClick={onClearStoreFilter}
                           className="mt-2 text-xs text-[#00a8e7] hover:underline cursor-pointer"
                         >
-                          Clear stock room filter and show all records
+                          Clear stockroom filter and show all records
                         </button>
                       )}
                     </>
@@ -900,7 +900,7 @@ export default function StoreAssetsTable({
                         : ''
                     } ${onNavigateToStore ? 'cursor-pointer' : ''}`}
                   >
-                  {/* Column 1: Stock Room (Clean text matching dropdown exactly) with View action */}
+                  {/* Column 1: Stockroom (Clean text matching dropdown exactly) with View action */}
                   <td className="py-2 px-3 sm:px-4">
                     <div className="flex items-center gap-1.5">
                       <span className="font-semibold text-[#171717] dark:text-[#EDEDED] text-xs group-hover:text-[#1D63ED] dark:group-hover:text-[#60A5FA] transition-colors">
@@ -910,7 +910,7 @@ export default function StoreAssetsTable({
                         <TooltipTop
                           content={
                             <span className="flex items-center gap-1">
-                              <span>View Stock Room Details</span>
+                              <span>View Stockroom Details</span>
                               <ArrowUpRight className="w-3 h-3 text-[#38BDF8] stroke-[2.5]" />
                             </span>
                           }
@@ -921,7 +921,7 @@ export default function StoreAssetsTable({
                               e.stopPropagation()
                               onNavigateToStore(record.id)
                             }}
-                            aria-label={`View ${record.storeName} in Stock Room Dashboard`}
+                            aria-label={`View ${record.storeName} in Stockroom Dashboard`}
                             className="p-1 rounded-md text-[#64748B] dark:text-[#94A3B8] hover:text-[#00a8e7] dark:hover:text-[#38bdf8] hover:bg-[#EBF8FE] dark:hover:bg-[#00a8e7]/15 transition-all duration-150 cursor-pointer shrink-0 active:scale-95"
                           >
                             <Eye className="w-3.5 h-3.5 transition-transform duration-150" />

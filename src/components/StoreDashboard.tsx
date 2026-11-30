@@ -651,15 +651,15 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
       keywords: s.stockroomName
     }))
     return isAdmin
-      ? [{ id: 'all', storeCode: '', name: 'All Stock Rooms', location: '' }, ...list]
+      ? [{ id: 'all', storeCode: '', name: 'All Stockrooms', location: '' }, ...list]
       : list
   }, [apiStockrooms, isAdmin])
 
-  // Current selected stock room name for display
+  // Current selected stockroom name for display
   const currentStockroomName = useMemo(() => {
     const summaryName = summary?.stockroomName
     if (selectedStore === 'all') {
-      return summaryName || (isAdmin ? 'All Stock Rooms' : 'Stock Room')
+      return summaryName || (isAdmin ? 'All Stockrooms' : 'Stockroom')
     }
     const found = stockRoomOptions.find(
       (s) =>
@@ -670,73 +670,13 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
     )
     if (found) return found.name
     if (summaryName) return summaryName
-    return isLoading ? 'Loading...' : 'Select Stock Room'
+    return isLoading ? 'Loading...' : 'Select Stockroom'
   }, [selectedStore, stockRoomOptions, summary, isLoading, isAdmin])
 
   // Skip table slide animation when changing page, sorting, filter or store
   useEffect(() => {
     skipNextAnimationRef.current = true
   }, [currentPage, sortField, sortOrder, debouncedSearch, selectedStore, rowsPerPage])
-
-  // Handle toggling Move (IN <-> OUT) for any row, sliding it smoothly to the top of the table
-  const handleRowMoveToggle = useCallback(
-    (row: StockroomMovementRow) => {
-      const currentMove = (row.move || 'IN').trim().toUpperCase()
-      const newMove: 'IN' | 'OUT' = currentMove === 'OUT' ? 'IN' : 'OUT'
-      const nowIso = new Date().toISOString()
-      const rowIdentifier = row.rfidEpc || row.assetTag || String(row.assetId)
-
-      // Set recently promoted key for entrance flash highlight
-      promotedRowKeyRef.current = rowIdentifier
-      setRecentlyPromotedKey(rowIdentifier)
-
-      if (highlightTimerRef.current) {
-        clearTimeout(highlightTimerRef.current)
-      }
-      highlightTimerRef.current = setTimeout(() => {
-        setRecentlyPromotedKey(null)
-      }, 4500)
-
-      // 1. Update Hero Card (Latest Asset Read)
-      setLatestRead({
-        assetId: row.assetId,
-        assetTag: row.assetTag,
-        serialNumber: row.serialNumber,
-        makeModel: row.makeModel,
-        assetType: row.assetType || '',
-        subAssetType: row.subAssetType || '',
-        assetDescription: row.assetDescription || '',
-        stockroomName: currentStockroomName,
-        assetState: row.assetState || (newMove === 'IN' ? 'In stock' : 'Issued'),
-        serviceRequest: '',
-        rfidEpc: row.rfidEpc || '',
-        move: newMove,
-        movementDateTime: nowIso
-      })
-
-      // 2. Trigger 15-second ambient shadow glow on Hero Card
-      triggerBlink(newMove)
-
-      // 3. Prepend this row to index 0 of movementRows
-      setMovementRows((prevRows) => {
-        const numericPageSize = rowsPerPage === 'all' ? 100 : rowsPerPage
-        const remaining = prevRows.filter((r) => {
-          const rKey = r.rfidEpc || r.assetTag || String(r.assetId)
-          return rKey !== rowIdentifier
-        })
-
-        const updatedRow: StockroomMovementRow = {
-          ...row,
-          move: newMove,
-          movementDateTime: nowIso,
-          assetState: row.assetState || (newMove === 'IN' ? 'In stock' : 'Issued')
-        }
-
-        return [updatedRow, ...remaining].slice(0, numericPageSize)
-      })
-    },
-    [currentStockroomName, rowsPerPage, triggerBlink]
-  )
 
   // FLIP (First, Last, Invert, Play) animation for table rows sliding to top
   useLayoutEffect(() => {
@@ -853,7 +793,7 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
   const kpiCards = [
     {
       id: 'stockroom',
-      title: 'Stock Room',
+      title: 'Stockroom',
       isText: true,
       textValue: summary?.stockroomName || currentStockroomName,
       icon: (
@@ -1078,7 +1018,7 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
     setIsExportingExcel(true)
     setExportProgress(10)
     try {
-      // - Admin + "All Stock Rooms" → undefined (exports all)
+      // - Admin + "All Stockrooms" → undefined (exports all)
       // - Admin + specific stockroom → resolvedStockroomId
       // - Normal stockroom user → undefined (backend resolves assigned stockroom_id from JWT)
       const targetStockroomId =
@@ -1181,11 +1121,11 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
         ref={cardsRef}
         className="lg:sticky lg:top-14 lg:z-30 bg-white dark:bg-[#1C1C1C] flex flex-col space-y-2.5 sm:space-y-3 pb-2 -mt-0.5 sm:-mt-1 pt-0.5 transition-colors"
       >
-        {/* Top Header Section (Live Pill, Time Pill, Stock Room Filter) */}
+        {/* Top Header Section (Live Pill, Time Pill, Stockroom Filter) */}
         <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2 sm:gap-2.5 pb-1.5 sm:pb-2 border-b border-[#EAE7DF]/60 dark:border-[#2C2C2C] shrink-0">
           <div className="min-w-0">
             <h2 className="text-base sm:text-lg font-bold text-[#171717] dark:text-[#EDEDED] tracking-tight whitespace-nowrap">
-              Stock Room Dashboard
+              Stockroom Dashboard
             </h2>
           </div>
 
@@ -1199,7 +1139,7 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
               <span className="truncate">{formatDateTime(currentTime)}</span>
             </div>
 
-            {/* Stock Room Selection */}
+            {/* Stockroom Selection */}
             <StoreFilter
               currentUser={activeUser}
               selectedStore={selectedStore}
@@ -1332,7 +1272,7 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
           {!activeAsset ? (
             <div className="py-8 text-center text-xs text-[#99958D]">
               <p className="font-medium">
-                No recent RFID asset reads recorded for this stock room.
+                No recent RFID asset reads recorded for this stockroom.
               </p>
             </div>
           ) : (
@@ -2090,13 +2030,8 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                             {item.makeModel}
                           </div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            handleRowMoveToggle(item)
-                          }}
-                          className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10.5px] font-bold tracking-wider cursor-pointer active:scale-95 ${
+                        <span
+                          className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10.5px] font-bold tracking-wider ${
                             isMoveOut
                               ? 'bg-[#FEE2E2] dark:bg-[#7F1D1D] text-[#DC2626] dark:text-[#FCA5A5] border border-[#FECACA] dark:border-[#991B1B]/50'
                               : 'bg-[#D1FAE5] dark:bg-[#065F46] text-[#059669] dark:text-[#6EE7B7] border border-[#A7F3D0] dark:border-[#047857]/50'
@@ -2108,7 +2043,7 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                             <ArrowDownLeft className="w-3 h-3 stroke-[2.5]" />
                           )}
                           <span>{itemMove}</span>
-                        </button>
+                        </span>
                       </div>
 
                       {(item.assetDescription || item.subAssetType || item.assetType) && (
@@ -2220,23 +2155,8 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
               >
                 <tr className="bg-[#F4F7FB] dark:bg-[#252830]">
                   <th
-                    onClick={() => handleSort('movementDateTime')}
-                    className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[18%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
-                  >
-                    <div className="flex items-center gap-1">
-                      <span>Date-Time</span>
-                      {sortField !== 'movementDateTime' ? (
-                        <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
-                      ) : sortOrder === 'asc' ? (
-                        <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
-                      ) : (
-                        <ArrowDown className="w-3.5 h-3.5 text-[#DC2626] dark:text-[#F87171] shrink-0" />
-                      )}
-                    </div>
-                  </th>
-                  <th
                     onClick={() => handleSort('assetTag')}
-                    className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[15%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
+                    className="py-1.5 px-2.5 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[16%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
                   >
                     <div className="flex items-center gap-1">
                       <span>Asset Tag</span>
@@ -2251,7 +2171,7 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                   </th>
                   <th
                     onClick={() => handleSort('serialNumber')}
-                    className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[15%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
+                    className="py-1.5 px-2.5 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[13%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
                   >
                     <div className="flex items-center gap-1">
                       <span>Serial No</span>
@@ -2266,7 +2186,7 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                   </th>
                   <th
                     onClick={() => handleSort('makeModel')}
-                    className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[22%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
+                    className="py-1.5 px-2.5 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[19%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
                   >
                     <div className="flex items-center gap-1">
                       <span>Make / Model</span>
@@ -2281,7 +2201,7 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                   </th>
                   <th
                     onClick={() => handleSort('assetDescription')}
-                    className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[20%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
+                    className="py-1.5 px-2.5 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[33%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
                   >
                     <div className="flex items-center gap-1">
                       <span>Asset Description</span>
@@ -2296,11 +2216,26 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                   </th>
                   <th
                     onClick={() => handleSort('move')}
-                    className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider text-center w-[10%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
+                    className="py-1.5 px-2.5 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider text-center w-[9%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
                   >
                     <div className="flex items-center justify-center gap-1">
                       <span>Move</span>
                       {sortField !== 'move' ? (
+                        <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
+                      ) : sortOrder === 'asc' ? (
+                        <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
+                      ) : (
+                        <ArrowDown className="w-3.5 h-3.5 text-[#DC2626] dark:text-[#F87171] shrink-0" />
+                      )}
+                    </div>
+                  </th>
+                  <th
+                    onClick={() => handleSort('movementDateTime')}
+                    className="py-1.5 px-2.5 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider text-right w-[10%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
+                  >
+                    <div className="flex items-center justify-end gap-1">
+                      <span>Date-Time</span>
+                      {sortField !== 'movementDateTime' ? (
                         <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
                       ) : sortOrder === 'asc' ? (
                         <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
@@ -2391,16 +2326,6 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                           promotionClass || rowBgClass
                         }`}
                       >
-                        {/* Date-Time */}
-                        <td className="py-1 px-2.5 whitespace-nowrap leading-tight">
-                          <div className="text-[10px] text-[#64748B] dark:text-[#94A3B8] font-normal mb-0.5">
-                            {dateStr}
-                          </div>
-                          <div className="font-bold text-[#171717] dark:text-[#EDEDED] tabular-nums text-xs">
-                            {timeStr}
-                          </div>
-                        </td>
-
                         {/* Asset Tag */}
                         <td className="py-1 px-2.5 font-bold text-[#1D63ED] dark:text-[#60A5FA] tabular-nums text-xs whitespace-nowrap">
                           {item.assetTag}
@@ -2414,7 +2339,7 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                         {/* Make / Model */}
                         <td className="py-1 px-2.5 font-medium text-[#171717] dark:text-[#EDEDED] text-xs">
                           <div
-                            className="truncate max-w-[130px] sm:max-w-[150px]"
+                            className="truncate max-w-[140px] sm:max-w-none"
                             title={item.makeModel}
                           >
                             {item.makeModel}
@@ -2424,7 +2349,7 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                         {/* Asset Description */}
                         <td className="py-1 px-2.5 text-[#475569] dark:text-[#94A3B8] text-xs font-medium">
                           <div
-                            className="truncate max-w-[130px] sm:max-w-[160px]"
+                            className="truncate max-w-[200px] sm:max-w-none"
                             title={
                               item.assetDescription ||
                               item.subAssetType ||
@@ -2439,17 +2364,11 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
 
                         {/* Move (Badge inside uniform row background) */}
                         <td className="py-1 px-2.5 text-center whitespace-nowrap">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              handleRowMoveToggle(item)
-                            }}
-                            title="Click to toggle IN/OUT status and slide row to top"
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wider cursor-pointer transition-all hover:scale-105 active:scale-95 shadow-2xs ${
+                          <span
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wider shadow-2xs ${
                               isMoveOut
-                                ? 'bg-[#FEE2E2] dark:bg-[#7F1D1D] text-[#DC2626] dark:text-[#FCA5A5] border border-[#FECACA] dark:border-[#991B1B]/50 hover:bg-[#FCD8D8]'
-                                : 'bg-[#D1FAE5] dark:bg-[#065F46] text-[#059669] dark:text-[#6EE7B7] border border-[#A7F3D0] dark:border-[#047857]/50 hover:bg-[#A7F3D0]'
+                                ? 'bg-[#FEE2E2] dark:bg-[#7F1D1D] text-[#DC2626] dark:text-[#FCA5A5] border border-[#FECACA] dark:border-[#991B1B]/50'
+                                : 'bg-[#D1FAE5] dark:bg-[#065F46] text-[#059669] dark:text-[#6EE7B7] border border-[#A7F3D0] dark:border-[#047857]/50'
                             }`}
                           >
                             {isMoveOut ? (
@@ -2458,7 +2377,17 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                               <ArrowDownLeft className="w-3 h-3 stroke-[2.5]" />
                             )}
                             <span>{itemMove}</span>
-                          </button>
+                          </span>
+                        </td>
+
+                        {/* Date-Time */}
+                        <td className="py-1 px-2.5 whitespace-nowrap leading-tight text-right">
+                          <div className="text-[10px] text-[#64748B] dark:text-[#94A3B8] font-normal mb-0.5">
+                            {dateStr}
+                          </div>
+                          <div className="font-bold text-[#171717] dark:text-[#EDEDED] tabular-nums text-xs">
+                            {timeStr}
+                          </div>
                         </td>
                       </tr>
                     )

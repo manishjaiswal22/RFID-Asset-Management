@@ -69,17 +69,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
   // Section-based authorization check
   const allowed = currentUser?.allowedSections || [
     'Central Dashboard',
-    'Stock Room Dashboard',
+    'Stockroom Dashboard',
     'Master',
     'User Master',
-    'Stock Room Master',
+    'Stockroom Master',
     'Report'
   ]
 
   const canCentral = allowed.includes('Central Dashboard')
-  const canStore = allowed.includes('Stock Room Dashboard')
+  const canStore =
+    allowed.includes('Stock Room Dashboard') || allowed.includes('Stockroom Dashboard')
   const canUserMaster = allowed.includes('User Master')
-  const canStockroomMaster = allowed.includes('Stock Room Master')
+  const canStockroomMaster =
+    allowed.includes('Stock Room Master') || allowed.includes('Stockroom Master')
   const canMaster =
     allowed.includes('Master') || canUserMaster || canStockroomMaster
   const canReport = allowed.includes('Report')
@@ -174,11 +176,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </div>
             )}
 
-            {/* Stock Room Dashboard */}
+            {/* Stockroom Dashboard */}
             {canStore && (
               <div className="w-full">
                 <TooltipRight
-                  content="Stock Room Dashboard"
+                  content="Stockroom Dashboard"
                   disabled={showLabels}
                   className="w-full"
                 >
@@ -195,7 +197,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         }`}
                     >
                       <span className="whitespace-nowrap font-medium text-sm">
-                        Stock Room Dashboard
+                        Stockroom Dashboard
                       </span>
                     </div>
                   </button>
@@ -266,7 +268,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             }`}
                         >
                           <Building2 className="w-4 h-4 text-[#171717] dark:text-[#EDEDED] shrink-0" />
-                          <span className="whitespace-nowrap truncate">Stock Room Master</span>
+                          <span className="whitespace-nowrap truncate">Stockroom Master</span>
                         </button>
                       )}
                     </div>

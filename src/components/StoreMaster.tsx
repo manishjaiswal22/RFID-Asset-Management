@@ -65,7 +65,7 @@ export const StoreMaster: React.FC = () => {
 
   // DataTable filtering, sorting & pagination
   const [searchQuery, setSearchQuery] = useState('')
-  // Debounce stock room master search query by 300ms
+  // Debounce stockroom master search query by 300ms
   const debouncedSearch = useDebounce(searchQuery, 300)
   const [sortField, setSortField] = useState<StockroomSortField>('STOCKROOM')
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc')
@@ -103,7 +103,7 @@ export const StoreMaster: React.FC = () => {
     }
   }, [isModalOpen])
 
-  // Fetch stock rooms from backend API
+  // Fetch stockrooms from backend API
   const fetchStockrooms = useCallback(async (signal?: AbortSignal) => {
     setIsLoading(true)
     try {
@@ -129,8 +129,8 @@ export const StoreMaster: React.FC = () => {
       }
     } catch (err: any) {
       if (err?.name === 'AbortError') return
-      console.error('Failed to load stock room records', err)
-      showNotification('error', err.message || 'Failed to load stock rooms.')
+      console.error('Failed to load stockroom records', err)
+      showNotification('error', err.message || 'Failed to load stockrooms.')
     } finally {
       if (!signal?.aborted) {
         setIsLoading(false)
@@ -188,7 +188,7 @@ export const StoreMaster: React.FC = () => {
     } = {}
 
     if (!stockroomName.trim()) {
-      newErrors.stockroomName = 'Stock Room name is required'
+      newErrors.stockroomName = 'Stockroom name is required'
     }
     if (!stockroomEngineer.trim()) {
       newErrors.stockroomEngineer = 'Stockroom Engineer is required'
@@ -208,7 +208,7 @@ export const StoreMaster: React.FC = () => {
 
     try {
       if (editingRecord) {
-        // Edit existing stock room via PUT /api/stockrooms/{id}
+        // Edit existing stockroom via PUT /api/stockrooms/{id}
         const res = await stockroomService.updateStockroom(editingRecord.stockroomId, {
           stockroomName: stockroomName.trim(),
           stockroomEngineer: stockroomEngineer.trim(),
@@ -224,12 +224,12 @@ export const StoreMaster: React.FC = () => {
           }
         }
 
-        showNotification('success', res.message || `Stock Room "${stockroomName.trim()}" updated successfully!`)
+        showNotification('success', res.message || `Stockroom "${stockroomName.trim()}" updated successfully!`)
         setIsModalOpen(false)
         handleClear()
         await fetchStockrooms()
       } else {
-        // Add new stock room via POST /api/stockrooms
+        // Add new stockroom via POST /api/stockrooms
         const res = await stockroomService.addStockroom({
           stockroomName: stockroomName.trim(),
           stockroomEngineer: stockroomEngineer.trim(),
@@ -245,15 +245,15 @@ export const StoreMaster: React.FC = () => {
           }
         }
 
-        showNotification('success', res.message || `Stock Room "${stockroomName.trim()}" created successfully!`)
+        showNotification('success', res.message || `Stockroom "${stockroomName.trim()}" created successfully!`)
         setIsModalOpen(false)
         handleClear()
         setCurrentPage(1)
         await fetchStockrooms()
       }
     } catch (err: any) {
-      console.error('Failed to save stock room:', err)
-      showNotification('error', err.message || 'Failed to save stock room. Please try again.')
+      console.error('Failed to save stockroom:', err)
+      showNotification('error', err.message || 'Failed to save stockroom. Please try again.')
     } finally {
       setIsSubmitting(false)
     }
@@ -376,7 +376,7 @@ export const StoreMaster: React.FC = () => {
       }
 
       setExportProgress(75)
-      const headers = ['Stock Room ID', 'Stock Room', 'Stockroom Engineer', 'Stockroom Lead', 'Status', 'Created Date']
+      const headers = ['Stockroom ID', 'Stockroom', 'Stockroom Engineer', 'Stockroom Lead', 'Status', 'Created Date']
       const rows = exportRows.map((r) => [
         r.stockroomId,
         r.stockroomName,
@@ -389,10 +389,10 @@ export const StoreMaster: React.FC = () => {
         headers,
         rows,
         `stock_room_master_${new Date().toISOString().slice(0, 10)}.xlsx`,
-        'Stock Rooms'
+        'Stockrooms'
       )
       setExportProgress(100)
-      showNotification('success', `Exported ${exportRows.length} stock rooms to Excel.`)
+      showNotification('success', `Exported ${exportRows.length} stockrooms to Excel.`)
     } catch (err) {
       console.error('Export failed:', err)
       showNotification('error', 'Failed to export to Excel.')
@@ -413,7 +413,7 @@ export const StoreMaster: React.FC = () => {
       <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5 pb-2 border-b border-[#EAE7DF]/70 dark:border-[#2C2C2C] shrink-0">
         <div className="min-w-0">
           <h2 className="text-base sm:text-lg font-bold text-[#171717] dark:text-[#EDEDED] tracking-tight whitespace-nowrap">
-            Stock Room Master
+            Stockroom Master
           </h2>
         </div>
 
@@ -443,7 +443,7 @@ export const StoreMaster: React.FC = () => {
             className="flex items-center gap-1.5 h-8 px-3.5 rounded-xl bg-[#171717] hover:bg-[#2C2C2C] dark:bg-white dark:hover:bg-[#EAE7DF] text-white dark:text-[#171717] text-xs font-bold transition-all shadow-xs cursor-pointer ml-auto sm:ml-1"
           >
             <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-            <span>Add Stock Room</span>
+            <span>Add Stockroom</span>
           </button>
         </div>
       </div>
@@ -458,7 +458,7 @@ export const StoreMaster: React.FC = () => {
               <Search className="w-3.5 h-3.5 text-[#99958D] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
-                placeholder="Search stock room, engineer, lead, status..."
+                placeholder="Search stockroom, engineer, lead, status..."
                 value={searchQuery}
                 onChange={(e) => {
                   setSearchQuery(e.target.value)
@@ -560,11 +560,11 @@ export const StoreMaster: React.FC = () => {
               {isLoading ? (
                 <div className="flex items-center justify-center gap-2 py-4">
                   <Loader2 className="w-4 h-4 animate-spin text-[#1D63ED]" />
-                  <span>Loading stock rooms...</span>
+                  <span>Loading stockrooms...</span>
                 </div>
               ) : (
                 <>
-                  <p className="font-medium text-xs">No matching stock room records found.</p>
+                  <p className="font-medium text-xs">No matching stockroom records found.</p>
                   {debouncedSearch && (
                     <button
                       type="button"
@@ -664,7 +664,7 @@ export const StoreMaster: React.FC = () => {
                 >
                   <div className="flex items-center gap-1.5">
                     <Building2 className="w-3.5 h-3.5 text-[#0284C7] shrink-0" />
-                    <span>STOCK ROOM</span>
+                    <span>STOCKROOM</span>
                     <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
                   </div>
                 </th>
@@ -717,11 +717,11 @@ export const StoreMaster: React.FC = () => {
                     {isLoading ? (
                       <div className="flex items-center justify-center gap-2 py-4">
                         <Loader2 className="w-4 h-4 animate-spin text-[#1D63ED]" />
-                        <span>Loading stock rooms...</span>
+                        <span>Loading stockrooms...</span>
                       </div>
                     ) : (
                       <>
-                        <p className="font-medium text-xs">No matching stock room records found.</p>
+                        <p className="font-medium text-xs">No matching stockroom records found.</p>
                         {debouncedSearch && (
                           <button
                             type="button"
@@ -747,7 +747,7 @@ export const StoreMaster: React.FC = () => {
                         : 'bg-[#F9F8F5] dark:bg-[#181818]'
                     } hover:bg-[#F3F0E6] dark:hover:bg-[#252525] transition-colors border-b border-[#EAE7DF]/50 dark:border-[#2C2C2C]/50`}
                   >
-                    {/* Stock Room */}
+                    {/* Stockroom */}
                     <td className="py-2 px-3">
                       <div className="font-semibold text-[#171717] dark:text-[#EDEDED] truncate" title={item.stockroomName}>
                         {item.stockroomName}
@@ -814,12 +814,12 @@ export const StoreMaster: React.FC = () => {
                         </TooltipTop>
 
                         {/* Edit Action */}
-                        <TooltipTop align="end" content="Edit Stock Room">
+                        <TooltipTop align="end" content="Edit Stockroom">
                           <button
                             type="button"
                             onClick={() => handleEdit(item)}
                             className="p-1.5 rounded-lg text-[#64748B] hover:text-[#1D63ED] hover:bg-[#EFF6FF] dark:hover:bg-[#1E3A8A]/30 transition-colors cursor-pointer active:scale-95"
-                            aria-label="Edit Stock Room"
+                            aria-label="Edit Stockroom"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
@@ -911,7 +911,7 @@ export const StoreMaster: React.FC = () => {
         </div>
       </div>
 
-      {/* Add / Edit Stock Room Modal */}
+      {/* Add / Edit Stockroom Modal */}
       {isModalOpen && (
         <div
           className="fixed inset-0 z-[200] flex items-center justify-center p-2.5 sm:p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150 overflow-y-auto"
@@ -929,12 +929,12 @@ export const StoreMaster: React.FC = () => {
                 </div>
                 <div>
                   <h3 className="text-base sm:text-lg font-bold text-[#171717] dark:text-[#EDEDED]">
-                    {editingRecord ? 'Edit Stock Room' : 'Add New Stock Room'}
+                    {editingRecord ? 'Edit Stockroom' : 'Add New Stockroom'}
                   </h3>
                   <p className="text-xs text-[#99958D] dark:text-[#888888] mt-0.5">
                     {editingRecord
                       ? `Modifying ${editingRecord.stockroomName}`
-                      : 'Register a new stock room location and assign personnel.'}
+                      : 'Register a new stockroom location and assign personnel.'}
                   </p>
                 </div>
               </div>
@@ -954,10 +954,10 @@ export const StoreMaster: React.FC = () => {
 
             {/* Modal Form */}
             <form onSubmit={handleSubmit} className="p-4 sm:p-7 space-y-4 sm:space-y-5">
-              {/* Field 1: Stock Room Name */}
+              {/* Field 1: Stockroom Name */}
               <div>
                 <label className="block text-xs font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider mb-1.5">
-                  Stock Room Name <span className="text-[#DC2626]">*</span>
+                  Stockroom Name <span className="text-[#DC2626]">*</span>
                 </label>
                 <div className="relative">
                   <Building2 className="w-4 h-4 text-[#99958D] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -1102,8 +1102,8 @@ export const StoreMaster: React.FC = () => {
                     {isSubmitting
                       ? 'Saving...'
                       : editingRecord
-                        ? 'Update Stock Room'
-                        : 'Save Stock Room'}
+                        ? 'Update Stockroom'
+                        : 'Save Stockroom'}
                   </span>
                 </button>
               </div>

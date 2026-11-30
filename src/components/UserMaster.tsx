@@ -80,10 +80,10 @@ export const UserMaster: React.FC = () => {
   // Delete confirmation dialog state
   const [deletingUser, setDeletingUser] = useState<ApiUserRecord | null>(null)
 
-  // Searchable stock room dropdown state in modal
+  // Searchable stockroom dropdown state in modal
   const [isStockroomDropdownOpen, setIsStockroomDropdownOpen] = useState(false)
   const [stockroomFilterQuery, setStockroomFilterQuery] = useState('')
-  // Debounce modal stock room filter to prevent typing freeze & duplicate queries
+  // Debounce modal stockroom filter to prevent typing freeze & duplicate queries
   const debouncedStockroomFilter = useDebounce(stockroomFilterQuery, 250)
   const isDebouncingStockrooms =
     stockroomFilterQuery.trim() !== debouncedStockroomFilter.trim() &&
@@ -587,7 +587,7 @@ export const UserMaster: React.FC = () => {
     setExportProgress(25)
     setTimeout(() => {
       setExportProgress(75)
-      const headers = ['User Name', 'User Type', 'Stock Room', 'Email', 'Contact Number', 'Status']
+      const headers = ['User Name', 'User Type', 'Stockroom', 'Email', 'Contact Number', 'Status']
       const rows = records.map((r) => [
         r.userName,
         r.userType || '-',
@@ -944,7 +944,7 @@ export const UserMaster: React.FC = () => {
                 <th className="py-2.5 px-3">
                   <div className="flex items-center gap-1.5">
                     <Building2 className="w-3.5 h-3.5 text-[#00a8e7]" />
-                    <span>STOCK ROOM</span>
+                    <span>STOCKROOM</span>
                   </div>
                 </th>
                 <th
@@ -1063,7 +1063,7 @@ export const UserMaster: React.FC = () => {
                       </span>
                     </td>
 
-                    {/* Stock Room */}
+                    {/* Stockroom */}
                     <td className="py-2 px-3 text-[#555555] dark:text-[#B0B0B0] whitespace-nowrap">
                       {item.stockroomName ? (
                         <div className="flex items-center gap-1.5 max-w-[200px]" title={item.stockroomName}>
@@ -1347,7 +1347,7 @@ export const UserMaster: React.FC = () => {
 
             {/* Modal Form */}
             <form onSubmit={handleSubmit} className="p-4 sm:p-7 space-y-4 sm:space-y-5">
-              {/* Row 1: User Type & Stock Room Selection */}
+              {/* Row 1: User Type & Stockroom Selection */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3.5 rounded-xl bg-[#FAF9F6] dark:bg-[#181818] border border-[#EAE7DF] dark:border-[#2F2F2F]">
                 <div>
                   <label className="block text-xs font-bold text-[#171717] dark:text-[#EDEDED] uppercase tracking-wider mb-1.5">
@@ -1385,10 +1385,10 @@ export const UserMaster: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Searchable Stock Room Dropdown (active when userType === STOCKROOM) */}
+                {/* Searchable Stockroom Dropdown (active when userType === STOCKROOM) */}
                 <div ref={stockroomDropdownRef} className="relative">
                   <label className="block text-xs font-bold text-[#171717] dark:text-[#EDEDED] uppercase tracking-wider mb-1.5">
-                    Assigned Stock Room {userType === 'STOCKROOM' && <span className="text-[#DC2626]">*</span>}
+                    Assigned Stockroom {userType === 'STOCKROOM' && <span className="text-[#DC2626]">*</span>}
                   </label>
                   <div className="relative">
                     <button
@@ -1429,7 +1429,7 @@ export const UserMaster: React.FC = () => {
                               ? 'Not Applicable (Admin)'
                               : selectedStockroom
                               ? selectedStockroom.stockroomName
-                              : 'Select Stock Room...'}
+                              : 'Select Stockroom...'}
                           </span>
                         )
                       })()}
@@ -1449,7 +1449,7 @@ export const UserMaster: React.FC = () => {
                           setStockroomId('')
                         }}
                         className="absolute right-8 top-1/2 -translate-y-1/2 p-0.5 rounded-full hover:bg-[#EAE7DF] dark:hover:bg-[#333] text-[#99958D] hover:text-[#171717] dark:hover:text-white transition-colors cursor-pointer"
-                        title="Clear stock room"
+                        title="Clear stockroom"
                       >
                         <X className="w-3 h-3" />
                       </button>
@@ -1470,7 +1470,7 @@ export const UserMaster: React.FC = () => {
                           <input
                             type="text"
                             autoFocus
-                            placeholder="Search stock room name..."
+                            placeholder="Search stockroom name..."
                             value={stockroomFilterQuery}
                             onChange={(e) => setStockroomFilterQuery(e.target.value)}
                             className="w-full h-8 pl-8 pr-7 text-xs bg-white dark:bg-[#181818] border border-[#EAE7DF] dark:border-[#333333] rounded-xl text-[#171717] dark:text-[#EDEDED] placeholder-[#99958D] focus:outline-hidden focus:border-[#171717] dark:focus:border-white transition-colors"
@@ -1494,7 +1494,7 @@ export const UserMaster: React.FC = () => {
                       <div className="max-h-52 overflow-y-auto p-1.5 space-y-0.5 [scrollbar-width:thin]">
                         {filteredStockrooms.length === 0 ? (
                           <div className="py-4 px-3 text-center text-xs text-[#99958D] font-medium">
-                            No matching stock rooms found
+                            No matching stockrooms found
                           </div>
                         ) : (
                           filteredStockrooms.map((s) => {

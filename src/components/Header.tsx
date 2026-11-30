@@ -124,7 +124,7 @@ export const Header: React.FC<HeaderProps> = ({
                 {currentUser?.stockroomName && (
                   <div className="mt-2 pt-2 border-t border-[#EAE7DF]/60 dark:border-[#333333]">
                     <div className="text-[9.5px] font-semibold text-[#888888] dark:text-[#777777] uppercase tracking-wider">
-                      Assigned Stock Room
+                      Assigned Stockroom
                     </div>
                     <div className="text-xs font-semibold text-[#171717] dark:text-[#EDEDED] truncate mt-0.5" title={currentUser.stockroomName}>
                       {currentUser.stockroomName}

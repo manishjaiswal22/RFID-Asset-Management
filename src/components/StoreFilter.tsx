@@ -18,7 +18,7 @@ export interface StoreItem {
 }
 
 const DUMMY_STORES: StoreItem[] = [
-  { id: 'all', storeCode: '', name: 'All Stock Rooms', location: '', keywords: 'all stock rooms' },
+  { id: 'all', storeCode: '', name: 'All Stockrooms', location: '', keywords: 'all stockrooms' },
   ...DUMMY_STORE_RECORDS.map((s) => ({
     id: s.id,
     storeCode: s.storeCode,
@@ -39,7 +39,7 @@ interface StoreFilterProps {
 
 /**
  * StoreFilter Component
- * Standalone, reusable dropdown component for selecting a stock room with tokenized search.
+ * Standalone, reusable dropdown component for selecting a stockroom with tokenized search.
  */
 export default function StoreFilter({
   currentUser,
@@ -79,7 +79,7 @@ export default function StoreFilter({
       .then((data) => {
         if (mounted && data?.length) {
           const mapped: StoreItem[] = [
-            ...(isAdmin ? [{ id: 'all', storeCode: '', name: 'All Stock Rooms', location: '' }] : []),
+            ...(isAdmin ? [{ id: 'all', storeCode: '', name: 'All Stockrooms', location: '' }] : []),
             ...data.map((item) => ({
               id: String(item.stockroomId),
               storeCode: `SR-${item.stockroomId}`,
@@ -110,12 +110,12 @@ export default function StoreFilter({
         ? apiStores
         : DUMMY_STORES
 
-  // For non-admin (e.g. user type), strictly filter out "All Stock Rooms" / id: 'all'
+  // For non-admin (e.g. user type), strictly filter out "All Stockrooms" / id: 'all'
   const stores = useMemo(() => {
     if (isAdmin) {
       return rawStores
     }
-    return rawStores.filter((s) => s.id !== 'all' && s.name.toLowerCase() !== 'all stock rooms')
+    return rawStores.filter((s) => s.id !== 'all' && s.name.toLowerCase() !== 'all stockrooms')
   }, [rawStores, isAdmin])
 
   const isMatch = (store: StoreItem, targetId?: string) => {
@@ -135,7 +135,7 @@ export default function StoreFilter({
     stores[0] || {
       id: isAdmin ? 'all' : '',
       storeCode: '',
-      name: isAdmin ? 'All Stock Rooms' : 'Stock Room',
+      name: isAdmin ? 'All Stockrooms' : 'Stockroom',
       location: ''
     }
 
@@ -246,8 +246,8 @@ export default function StoreFilter({
   // Display stores: use live suggestions if available, else fallback to client-side tokenized & alias-aware search
   const displayStores = useMemo(() => {
     if (suggestions && suggestions.length > 0) {
-      if (isAdmin && matchStockroomSearch('All Stock Rooms', debouncedSearch)) {
-        return [{ id: 'all', storeCode: '', name: 'All Stock Rooms', location: '' }, ...suggestions]
+      if (isAdmin && matchStockroomSearch('All Stockrooms', debouncedSearch)) {
+        return [{ id: 'all', storeCode: '', name: 'All Stockrooms', location: '' }, ...suggestions]
       }
       return suggestions
     }
@@ -275,14 +275,14 @@ export default function StoreFilter({
         </div>
         <div className="flex items-center gap-1 shrink-0">
           {isAdmin && currentStore.id !== 'all' && (
-            <TooltipBottom content="Reset to All Stock Rooms">
+            <TooltipBottom content="Reset to All Stockrooms">
               <span
                 onClick={(e) => {
                   e.stopPropagation()
                   handleSelect('all')
                 }}
                 className="p-0.5 rounded-full hover:bg-[#EAE7DF] dark:hover:bg-[#333333] text-[#99958D] hover:text-[#171717] dark:hover:text-white transition-colors cursor-pointer"
-                aria-label="Reset to All Stock Rooms"
+                aria-label="Reset to All Stockrooms"
               >
                 <X className="w-3 h-3" />
               </span>
@@ -296,7 +296,7 @@ export default function StoreFilter({
         </div>
       </button>
 
-      {/* Stock Room Dropdown Menu (Wider to display full stock room names cleanly, safe on mobile) */}
+      {/* Stockroom Dropdown Menu (Wider to display full stockroom names cleanly, safe on mobile) */}
       {isOpen && (
         <div className="absolute left-0 sm:left-auto right-0 mt-1.5 w-full sm:w-96 min-w-[250px] max-w-[calc(100vw-2rem)] bg-white dark:bg-[#1C1C1C] border border-[#EAE7DF] dark:border-[#2C2C2C] rounded-2xl shadow-xl z-50 animate-in fade-in slide-in-from-top-1 duration-150 overflow-hidden">
           {/* Search Box */}
@@ -305,7 +305,7 @@ export default function StoreFilter({
               <Search className="w-3.5 h-3.5 text-[#99958D] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
-                placeholder="Search stock room name..."
+                placeholder="Search stockroom name..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full pl-8 pr-7 py-1.5 text-xs bg-white dark:bg-[#181818] rounded-2xl border border-[#EAE7DF] dark:border-[#333333] outline-none focus:border-[#00a8e7] focus:ring-1 focus:ring-[#00a8e7]/20 transition-all text-[#171717] dark:text-[#EDEDED] placeholder-[#99958D]"
@@ -326,16 +326,16 @@ export default function StoreFilter({
             </div>
           </div>
 
-          {/* Stock Room List */}
+          {/* Stockroom List */}
           <div className="max-h-60 overflow-y-auto py-1" role="listbox">
             {isLoading && stores.length <= 1 ? (
               <div className="flex items-center justify-center gap-2 py-6 text-xs text-[#99958D] font-medium">
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-[#00a8e7]" />
-                <span>Loading stock rooms...</span>
+                <span>Loading stockrooms...</span>
               </div>
             ) : displayStores.length === 0 ? (
               <p className="px-3 py-3 text-xs text-[#99958D] font-medium text-center">
-                No matching stock rooms found
+                No matching stockrooms found
               </p>
             ) : (
               displayStores.map((store) => {

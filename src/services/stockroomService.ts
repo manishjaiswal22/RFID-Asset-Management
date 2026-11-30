@@ -31,7 +31,7 @@ const checkResponseAuth = (response: Response) => {
     throw new Error('Session expired. Please log in again.')
   }
   if (response.status === 403) {
-    throw new Error('Access denied: You do not have permission for this stock room operation.')
+    throw new Error('Access denied: You do not have permission for this stockroom operation.')
   }
 }
 
@@ -51,7 +51,7 @@ const getAuthHeaders = (isJson = false): Record<string, string> => {
 
 export const stockroomService = {
   /**
-   * 1. List Stock Rooms (GET /api/stockrooms)
+   * 1. List Stockrooms (GET /api/stockrooms)
    */
   async getStockrooms(
     params?: GetStockroomsMasterParams,
@@ -78,7 +78,7 @@ export const stockroomService = {
     if (!response.ok) {
       const errorData = await response.json().catch(() => null)
       throw new Error(
-        errorData?.message || `Failed to fetch stock rooms (Status ${response.status})`
+        errorData?.message || `Failed to fetch stockrooms (Status ${response.status})`
       )
     }
 
@@ -87,7 +87,7 @@ export const stockroomService = {
   },
 
   /**
-   * 2. Add Stock Room (POST /api/stockrooms)
+   * 2. Add Stockroom (POST /api/stockrooms)
    */
   async addStockroom(
     payload: CreateStockroomPayload
@@ -109,18 +109,18 @@ export const stockroomService = {
 
     if (!response.ok) {
       throw new Error(
-        data?.message || `Failed to create stock room (Status ${response.status})`
+        data?.message || `Failed to create stockroom (Status ${response.status})`
       )
     }
 
     return (data || {
       success: true,
-      message: 'Stock room created successfully.'
+      message: 'Stockroom created successfully.'
     }) as StockroomMutationResponse
   },
 
   /**
-   * 3. Edit Stock Room (PUT /api/stockrooms/{id})
+   * 3. Edit Stockroom (PUT /api/stockrooms/{id})
    */
   async updateStockroom(
     id: number | string,
@@ -143,13 +143,13 @@ export const stockroomService = {
 
     if (!response.ok) {
       throw new Error(
-        data?.message || `Failed to update stock room (Status ${response.status})`
+        data?.message || `Failed to update stockroom (Status ${response.status})`
       )
     }
 
     return (data || {
       success: true,
-      message: 'Stock room updated successfully.'
+      message: 'Stockroom updated successfully.'
     }) as StockroomMutationResponse
   },
 
@@ -170,13 +170,13 @@ export const stockroomService = {
 
       if (!response.ok) {
         throw new Error(
-          data?.message || `Failed to toggle stock room status (Status ${response.status})`
+          data?.message || `Failed to toggle stockroom status (Status ${response.status})`
         )
       }
 
       return (data || {
         success: true,
-        message: 'Stock room status updated successfully.'
+        message: 'Stockroom status updated successfully.'
       }) as StockroomMutationResponse
     } catch (err: any) {
       if (err.name === 'TypeError' && err.message?.includes('fetch')) {
@@ -187,7 +187,7 @@ export const stockroomService = {
   },
 
   /**
-   * 5. Delete Stock Room (DELETE /api/stockrooms/{id})
+   * 5. Delete Stockroom (DELETE /api/stockrooms/{id})
    */
   async deleteStockroom(id: number | string): Promise<StockroomMutationResponse> {
     const url = `${getApiBaseUrl()}/stockrooms/${id}`
@@ -202,13 +202,13 @@ export const stockroomService = {
 
     if (!response.ok) {
       throw new Error(
-        data?.message || `Failed to delete stock room (Status ${response.status})`
+        data?.message || `Failed to delete stockroom (Status ${response.status})`
       )
     }
 
     return (data || {
       success: true,
-      message: 'Stock room deleted successfully.'
+      message: 'Stockroom deleted successfully.'
     }) as StockroomMutationResponse
   }
 }

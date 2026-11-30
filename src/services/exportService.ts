@@ -63,7 +63,7 @@ export async function getStockroomExportFilterOptions(
 /**
  * Downloads an Excel export (.xlsx) from the backend API.
  *
- * @param status 1 for Central Dashboard (Admin only), 2 for Stock Room Dashboard
+ * @param status 1 for Central Dashboard (Admin only), 2 for Stockroom Dashboard
  * @param stockroomId Optional numeric stockroom ID (passed as query param so backend exports only that stockroom's data)
  * @param onProgress Optional callback receiving download progress percentage (0 - 100)
  * @param stockroomName Optional stockroom name used in the downloaded filename when a specific stockroom is selected
