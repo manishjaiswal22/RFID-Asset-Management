@@ -277,6 +277,27 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
     return match?.stockroomName
   }, [selectedStore, apiStockrooms])
 
+  // Map table SortField to API sortBy parameter (matching SP_CENTRAL_DASHBOARD_API)
+  const getSortByParam = (
+    field: SortField
+  ): 'DATE_TIME' | 'ASSET_TAG' | 'SERIAL_NO' | 'MAKE_MODEL' | 'DESCRIPTION' | 'MOVE' => {
+    switch (field) {
+      case 'assetTag':
+        return 'ASSET_TAG'
+      case 'serialNumber':
+        return 'SERIAL_NO'
+      case 'makeModel':
+        return 'MAKE_MODEL'
+      case 'assetDescription':
+        return 'DESCRIPTION'
+      case 'move':
+        return 'MOVE'
+      case 'movementDateTime':
+      default:
+        return 'DATE_TIME'
+    }
+  }
+
   // Fetch stockroom dashboard data (cards, latest read, movements) from API
   useEffect(() => {
     let mounted = true
@@ -292,7 +313,7 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
           page: currentPage,
           pageSize: numericPageSize,
           search: debouncedSearch.trim() || undefined,
-          sortBy: sortField,
+          sortBy: getSortByParam(sortField),
           sortDesc: sortOrder === 'desc'
         },
         controller.signal

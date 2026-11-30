@@ -3,7 +3,7 @@ export interface StockroomDashboardParams {
   page?: number
   pageSize?: number
   search?: string
-  sortBy?: string
+  sortBy?: 'DATE_TIME' | 'ASSET_TAG' | 'SERIAL_NO' | 'MAKE_MODEL' | 'DESCRIPTION' | 'MOVE' | string
   sortDesc?: boolean
   fromDate?: string
   toDate?: string
