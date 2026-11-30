@@ -965,6 +965,9 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
   const [exportMoveFilter, setExportMoveFilter] = useState<'' | 'IN' | 'OUT'>('')
   const [exportFromDate, setExportFromDate] = useState('')
   const [exportToDate, setExportToDate] = useState('')
+  const [enableTimeFilter, setEnableTimeFilter] = useState(false)
+  const [exportFromTime, setExportFromTime] = useState('09:00')
+  const [exportToTime, setExportToTime] = useState('18:00')
   const [exportStateFilter, setExportStateFilter] = useState('')
   const [exportSubstateFilter, setExportSubstateFilter] = useState('')
   const [exportFilterOptions, setExportFilterOptions] = useState<{
@@ -977,6 +980,7 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
     (isMovementsTab && exportMoveFilter ? 1 : 0) +
     (exportFromDate ? 1 : 0) +
     (exportToDate ? 1 : 0) +
+    (enableTimeFilter && (exportFromTime || exportToTime) ? 1 : 0) +
     (exportStateFilter ? 1 : 0) +
     (exportSubstateFilter ? 1 : 0)
 
@@ -984,6 +988,9 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
     setExportMoveFilter('')
     setExportFromDate('')
     setExportToDate('')
+    setEnableTimeFilter(false)
+    setExportFromTime('09:00')
+    setExportToTime('18:00')
     setExportStateFilter('')
     setExportSubstateFilter('')
   }
@@ -1026,6 +1033,8 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
           move: isMovementsTab ? exportMoveFilter || undefined : undefined,
           fromDate: exportFromDate || undefined,
           toDate: exportToDate || undefined,
+          fromTime: enableTimeFilter && exportFromTime ? exportFromTime : undefined,
+          toTime: enableTimeFilter && exportToTime ? exportToTime : undefined,
           assetState: exportStateFilter || undefined,
           substate: exportSubstateFilter || undefined,
           sortBy: isMovementsTab ? getSortByParam(sortField) : allAssetsSortField,
@@ -2602,6 +2611,12 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
         setExportFromDate={setExportFromDate}
         exportToDate={exportToDate}
         setExportToDate={setExportToDate}
+        enableTimeFilter={enableTimeFilter}
+        setEnableTimeFilter={setEnableTimeFilter}
+        exportFromTime={exportFromTime}
+        setExportFromTime={setExportFromTime}
+        exportToTime={exportToTime}
+        setExportToTime={setExportToTime}
         exportStateFilter={exportStateFilter}
         setExportStateFilter={setExportStateFilter}
         exportSubstateFilter={exportSubstateFilter}

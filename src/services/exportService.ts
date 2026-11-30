@@ -21,6 +21,8 @@ export interface StockroomExportFilters {
   move?: 'IN' | 'OUT' | ''
   fromDate?: string
   toDate?: string
+  fromTime?: string
+  toTime?: string
   assetState?: string
   substate?: string
   sortBy?: string
@@ -85,6 +87,8 @@ export async function downloadExcelExport(
     if (filters.move) params.set('move', filters.move)
     if (filters.fromDate) params.set('fromDate', filters.fromDate)
     if (filters.toDate) params.set('toDate', filters.toDate)
+    if (filters.fromTime) params.set('fromTime', filters.fromTime)
+    if (filters.toTime) params.set('toTime', filters.toTime)
     if (filters.assetState) params.set('assetState', filters.assetState)
     if (filters.substate) params.set('substate', filters.substate)
     if (filters.sortBy) params.set('sortBy', filters.sortBy)
