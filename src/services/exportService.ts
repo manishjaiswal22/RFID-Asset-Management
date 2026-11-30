@@ -16,6 +16,50 @@ const getApiBaseUrl = (): string => {
   return `${envUrl.replace(/\/+$/, '')}/api`
 }
 
+export interface StockroomExportFilters {
+  exportScope?: 'movements' | 'all-assets'
+  move?: 'IN' | 'OUT' | ''
+  fromDate?: string
+  toDate?: string
+  assetState?: string
+  substate?: string
+  sortBy?: string
+  sortDesc?: boolean
+}
+
+export async function getStockroomExportFilterOptions(
+  stockroomId?: number | null
+): Promise<{ states: string[]; substates: string[] }> {
+  const params = new URLSearchParams()
+  if (stockroomId && stockroomId > 0) {
+    params.set('stockroomId', String(stockroomId))
+  }
+
+  const token =
+    authService.getToken() ||
+    localStorage.getItem('token') ||
+    localStorage.getItem('ham_pro_auth_token')
+
+  const headers: Record<string, string> = {
+    Accept: 'application/json'
+  }
+  if (token) {
+    headers.Authorization = `Bearer ${token}`
+  }
+
+  const qs = params.toString()
+  const url = `${getApiBaseUrl()}/export/stockroom-filters${qs ? `?${qs}` : ''}`
+  const response = await fetch(url, { method: 'GET', headers })
+  if (!response.ok) {
+    return { states: [], substates: [] }
+  }
+  const data = await response.json()
+  return {
+    states: Array.isArray(data?.states) ? data.states : [],
+    substates: Array.isArray(data?.substates) ? data.substates : []
+  }
+}
+
 /**
  * Downloads an Excel export (.xlsx) from the backend API.
  *
@@ -23,16 +67,28 @@ const getApiBaseUrl = (): string => {
  * @param stockroomId Optional numeric stockroom ID (passed as query param so backend exports only that stockroom's data)
  * @param onProgress Optional callback receiving download progress percentage (0 - 100)
  * @param stockroomName Optional stockroom name used in the downloaded filename when a specific stockroom is selected
+ * @param filters Optional status=2 export filters (exportScope, move, fromDate, toDate, assetState, substate, sortBy, sortDesc)
  */
 export async function downloadExcelExport(
   status: 1 | 2,
   stockroomId?: number | null,
   onProgress?: (percent: number) => void,
-  stockroomName?: string | null
+  stockroomName?: string | null,
+  filters?: StockroomExportFilters
 ): Promise<void> {
   const params = new URLSearchParams({ status: String(status) })
   if (stockroomId && stockroomId > 0) {
     params.set('stockroomId', String(stockroomId))
+  }
+  if (filters) {
+    if (filters.exportScope) params.set('exportScope', filters.exportScope)
+    if (filters.move) params.set('move', filters.move)
+    if (filters.fromDate) params.set('fromDate', filters.fromDate)
+    if (filters.toDate) params.set('toDate', filters.toDate)
+    if (filters.assetState) params.set('assetState', filters.assetState)
+    if (filters.substate) params.set('substate', filters.substate)
+    if (filters.sortBy) params.set('sortBy', filters.sortBy)
+    if (typeof filters.sortDesc === 'boolean') params.set('sortDesc', String(filters.sortDesc))
   }
 
   const token =
@@ -159,7 +215,8 @@ export async function downloadExcelExport(
 }
 
 export const exportService = {
-  downloadExcelExport
+  downloadExcelExport,
+  getStockroomExportFilterOptions
 }
 
 export default exportService

@@ -27,7 +27,10 @@ import {
 import StoreFilter, { type StoreItem } from './StoreFilter'
 import TickerNumber from './TickerNumber'
 import { AssetDetailModal } from './AssetDetailModal'
-import { downloadExcelExport } from '../services/exportService'
+import {
+  downloadExcelExport,
+  getStockroomExportFilterOptions
+} from '../services/exportService'
 import { extractMoveFromJson, normalizeMove } from '../utils/moveUtils'
 import { TooltipTop, TooltipBottom } from './Tooltip'
 import { Toast, type ToastNotification } from './Toast'
@@ -948,7 +951,11 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
   // Pagination calculations (tab-aware)
   const isMovementsTab = activeTab === 'movements'
   const totalRecords = isMovementsTab ? pagination.totalRecords : allAssetsPagination.totalRecords
-  const hasData = pagination.totalRecords > 0 || movementRows.length > 0
+  const hasData = isMovementsTab
+    ? pagination.totalRecords > 0 || movementRows.length > 0
+    : allAssetsPagination.totalRecords > 0 ||
+      allAssetsRows.length > 0 ||
+      (summary?.totalTaggedAssets ?? 0) > 0
   const activeRowsPerPage = isMovementsTab ? rowsPerPage : allAssetsRowsPerPage
   const isAll = activeRowsPerPage === 'all'
   const effectiveLimit = isAll ? Math.max(totalRecords, 1) : activeRowsPerPage
@@ -1013,9 +1020,61 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
   // Export to Excel (.xlsx) via backend API (status=2)
   const [isExportingExcel, setIsExportingExcel] = useState(false)
   const [exportProgress, setExportProgress] = useState(0)
+  const [isExportFiltersOpen, setIsExportFiltersOpen] = useState(false)
+  const [exportMoveFilter, setExportMoveFilter] = useState<'' | 'IN' | 'OUT'>('')
+  const [exportFromDate, setExportFromDate] = useState('')
+  const [exportToDate, setExportToDate] = useState('')
+  const [exportStateFilter, setExportStateFilter] = useState('')
+  const [exportSubstateFilter, setExportSubstateFilter] = useState('')
+  const [exportFilterOptions, setExportFilterOptions] = useState<{
+    states: string[]
+    substates: string[]
+  }>({ states: [], substates: [] })
+  const exportFiltersRef = useRef<HTMLDivElement | null>(null)
+
+  const activeExportFilterCount =
+    (isMovementsTab && exportMoveFilter ? 1 : 0) +
+    (exportFromDate ? 1 : 0) +
+    (exportToDate ? 1 : 0) +
+    (exportStateFilter ? 1 : 0) +
+    (exportSubstateFilter ? 1 : 0)
+
+  const resetExportFilters = () => {
+    setExportMoveFilter('')
+    setExportFromDate('')
+    setExportToDate('')
+    setExportStateFilter('')
+    setExportSubstateFilter('')
+  }
+
+  useEffect(() => {
+    let mounted = true
+    const targetStockroomId =
+      isAdmin && selectedStore && selectedStore !== 'all' ? resolvedStockroomId : undefined
+    getStockroomExportFilterOptions(targetStockroomId)
+      .then((opts) => {
+        if (mounted) setExportFilterOptions(opts)
+      })
+      .catch(() => {})
+    return () => {
+      mounted = false
+    }
+  }, [isAdmin, selectedStore, resolvedStockroomId])
+
+  useEffect(() => {
+    if (!isExportFiltersOpen) return
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (exportFiltersRef.current && !exportFiltersRef.current.contains(e.target as Node)) {
+        setIsExportFiltersOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleOutsideClick)
+    return () => document.removeEventListener('mousedown', handleOutsideClick)
+  }, [isExportFiltersOpen])
 
   const handleExportExcel = async () => {
     if (!hasData) return
+    setIsExportFiltersOpen(false)
     setIsExportingExcel(true)
     setExportProgress(10)
     try {
@@ -1031,9 +1090,22 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
         (percent) => {
           setExportProgress(percent)
         },
-        resolvedStockroomName
+        resolvedStockroomName,
+        {
+          exportScope: activeTab,
+          move: isMovementsTab ? exportMoveFilter || undefined : undefined,
+          fromDate: exportFromDate || undefined,
+          toDate: exportToDate || undefined,
+          assetState: exportStateFilter || undefined,
+          substate: exportSubstateFilter || undefined,
+          sortBy: isMovementsTab ? getSortByParam(sortField) : allAssetsSortField,
+          sortDesc: (isMovementsTab ? sortOrder : allAssetsSortOrder) === 'desc'
+        }
       )
-      showNotification('success', 'Stock Room Dashboard exported to Excel successfully!')
+      showNotification(
+        'success',
+        `${isMovementsTab ? 'Asset Movements' : 'All Tagged Assets'} exported to Excel successfully!`
+      )
     } catch (err: any) {
       console.warn('StoreDashboard: backend Excel export failed', err)
       showNotification('error', err.message || 'Failed to export Excel file.')
@@ -1665,7 +1737,7 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
               </div>
             </div>
 
-            {/* Right: Rows Selector and Export Button */}
+            {/* Right: Rows Selector, Export Filters and Export Button */}
             <div className="flex items-center gap-2 justify-between sm:justify-end shrink-0">
               <div className="flex items-center gap-1.5 text-xs text-[#666666] dark:text-[#A0A0A0]">
                 <span>Rows:</span>
@@ -1691,54 +1763,199 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                 </select>
               </div>
 
-              <TooltipBottom
-                content={
-                  !hasData
-                    ? 'No data available to export'
-                    : isExportingExcel
-                    ? `Exporting... ${exportProgress}%`
-                    : 'Export Stock Room Dashboard to Excel (.xlsx)'
-                }
-              >
-                <button
-                  type="button"
-                  disabled={!hasData || isExportingExcel}
-                  onClick={handleExportExcel}
-                  className="relative overflow-hidden flex items-center gap-1.5 h-8 px-3.5 rounded-xl bg-[#00875A] hover:bg-[#00704A] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[#00875A] text-white text-xs font-semibold transition-all cursor-pointer shadow-xs select-none"
+              {/* Export to Excel Button + Filters Popover */}
+              <div className="relative" ref={exportFiltersRef}>
+                <TooltipBottom
+                  content={
+                    !hasData
+                      ? 'No data available to export'
+                      : isExportingExcel
+                      ? `Exporting... ${exportProgress}%`
+                      : 'Configure filters & export to Excel (.xlsx)'
+                  }
                 >
-                  {/* Animated background progress fill inside the button itself */}
-                  {isExportingExcel && (
-                    <div
-                      className="absolute inset-y-0 left-0 bg-[#006644] transition-all duration-200 ease-out z-0"
-                      style={{ width: `${exportProgress}%` }}
-                    />
-                  )}
-
-                  {/* Crisp bottom progress line */}
-                  {isExportingExcel && (
-                    <div className="absolute bottom-0 left-0 right-0 h-1 bg-black/25 z-0">
+                  <button
+                    type="button"
+                    disabled={!hasData || isExportingExcel}
+                    onClick={() => setIsExportFiltersOpen((prev) => !prev)}
+                    className="relative overflow-hidden flex items-center gap-1.5 h-8 px-3.5 rounded-xl bg-[#00875A] hover:bg-[#00704A] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-[#00875A] text-white text-xs font-semibold transition-all cursor-pointer shadow-xs select-none"
+                  >
+                    {/* Animated background progress fill inside the button itself */}
+                    {isExportingExcel && (
                       <div
-                        className="h-full bg-white transition-all duration-200 ease-out"
+                        className="absolute inset-y-0 left-0 bg-[#006644] transition-all duration-200 ease-out z-0"
                         style={{ width: `${exportProgress}%` }}
                       />
-                    </div>
-                  )}
-
-                  <span className="relative z-10 flex items-center gap-1.5">
-                    {isExportingExcel ? (
-                      <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-                        <span>Exporting... {exportProgress > 0 ? `${exportProgress}%` : ''}</span>
-                      </>
-                    ) : (
-                      <>
-                        <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
-                        <span>Export to Excel</span>
-                      </>
                     )}
-                  </span>
-                </button>
-              </TooltipBottom>
+
+                    {/* Crisp bottom progress line */}
+                    {isExportingExcel && (
+                      <div className="absolute bottom-0 left-0 right-0 h-1 bg-black/25 z-0">
+                        <div
+                          className="h-full bg-white transition-all duration-200 ease-out"
+                          style={{ width: `${exportProgress}%` }}
+                        />
+                      </div>
+                    )}
+
+                    <span className="relative z-10 flex items-center gap-1.5">
+                      {isExportingExcel ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                          <span>Exporting... {exportProgress > 0 ? `${exportProgress}%` : ''}</span>
+                        </>
+                      ) : (
+                        <>
+                          <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
+                          <span>Export to Excel</span>
+                          {activeExportFilterCount > 0 && (
+                            <span className="inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-white text-[#00875A] text-[10px] font-extrabold tabular-nums">
+                              {activeExportFilterCount}
+                            </span>
+                          )}
+                        </>
+                      )}
+                    </span>
+                  </button>
+                </TooltipBottom>
+
+                {isExportFiltersOpen && (
+                  <div className="absolute right-0 mt-2 w-72 sm:w-80 bg-white dark:bg-[#1E1E1E] border border-[#EAE7DF] dark:border-[#333333] rounded-2xl shadow-xl p-3.5 z-50 space-y-3">
+                    <div className="flex items-center justify-between border-b border-[#EAE7DF]/70 dark:border-[#2C2C2C] pb-2">
+                      <div>
+                        <h4 className="text-xs font-bold text-[#171717] dark:text-[#EDEDED]">
+                          Export to Excel
+                        </h4>
+                        <p className="text-[10.5px] text-[#64748B] dark:text-[#94A3B8]">
+                          Exporting:{' '}
+                          <span className="font-semibold text-[#171717] dark:text-[#EDEDED]">
+                            {isMovementsTab ? 'Asset Movements' : 'All Tagged Assets'}
+                          </span>
+                        </p>
+                      </div>
+                      {activeExportFilterCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={resetExportFilters}
+                          className="text-[11px] font-semibold text-[#1D63ED] dark:text-[#60A5FA] hover:underline cursor-pointer"
+                        >
+                          Reset
+                        </button>
+                      )}
+                    </div>
+
+                    {isMovementsTab && (
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] mb-1">
+                          Move Direction
+                        </label>
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {(
+                            [
+                              { value: '', label: 'All' },
+                              { value: 'IN', label: 'IN' },
+                              { value: 'OUT', label: 'OUT' }
+                            ] as const
+                          ).map((opt) => (
+                            <button
+                              key={opt.label}
+                              type="button"
+                              onClick={() => setExportMoveFilter(opt.value)}
+                              className={`h-7 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
+                                exportMoveFilter === opt.value
+                                  ? 'bg-[#171717] dark:bg-white text-white dark:text-[#171717] border-[#171717] dark:border-white'
+                                  : 'bg-[#FAF9F6] dark:bg-[#181818] text-[#475569] dark:text-[#CBD5E1] border-[#EAE7DF] dark:border-[#333333]'
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] mb-1">
+                          From Date
+                        </label>
+                        <input
+                          type="date"
+                          value={exportFromDate}
+                          onChange={(e) => setExportFromDate(e.target.value)}
+                          className="w-full h-8 px-2 text-xs bg-white dark:bg-[#181818] border border-[#EAE7DF] dark:border-[#333333] rounded-xl text-[#171717] dark:text-[#EDEDED] outline-none focus:border-[#1D63ED]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] mb-1">
+                          To Date
+                        </label>
+                        <input
+                          type="date"
+                          value={exportToDate}
+                          onChange={(e) => setExportToDate(e.target.value)}
+                          className="w-full h-8 px-2 text-xs bg-white dark:bg-[#181818] border border-[#EAE7DF] dark:border-[#333333] rounded-xl text-[#171717] dark:text-[#EDEDED] outline-none focus:border-[#1D63ED]"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] mb-1">
+                        Asset State
+                      </label>
+                      <select
+                        value={exportStateFilter}
+                        onChange={(e) => setExportStateFilter(e.target.value)}
+                        className="w-full h-8 px-2 text-xs bg-white dark:bg-[#181818] border border-[#EAE7DF] dark:border-[#333333] rounded-xl text-[#171717] dark:text-[#EDEDED] outline-none cursor-pointer focus:border-[#1D63ED]"
+                      >
+                        <option value="">All States</option>
+                        {exportFilterOptions.states.map((st) => (
+                          <option key={st} value={st}>
+                            {st}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] mb-1">
+                        Substate
+                      </label>
+                      <select
+                        value={exportSubstateFilter}
+                        onChange={(e) => setExportSubstateFilter(e.target.value)}
+                        className="w-full h-8 px-2 text-xs bg-white dark:bg-[#181818] border border-[#EAE7DF] dark:border-[#333333] rounded-xl text-[#171717] dark:text-[#EDEDED] outline-none cursor-pointer focus:border-[#1D63ED]"
+                      >
+                        <option value="">All Substates</option>
+                        {exportFilterOptions.substates.map((sub) => (
+                          <option key={sub} value={sub}>
+                            {sub}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="pt-1 flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setIsExportFiltersOpen(false)}
+                        className="h-8 px-3 rounded-xl border border-[#EAE7DF] dark:border-[#333333] text-xs font-semibold text-[#475569] dark:text-[#CBD5E1] hover:bg-[#FAF9F6] dark:hover:bg-[#252525] cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!hasData || isExportingExcel}
+                        onClick={handleExportExcel}
+                        className="h-8 px-3.5 rounded-xl bg-[#00875A] hover:bg-[#00704A] disabled:opacity-40 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <FileSpreadsheet className="w-3.5 h-3.5" />
+                        <span>Download Excel</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
