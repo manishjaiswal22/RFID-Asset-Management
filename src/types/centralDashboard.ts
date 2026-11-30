@@ -1,7 +1,7 @@
 export interface CentralDashboardParams {
   page?: number
   pageSize?: number
-  sortBy?: 'TOTAL_TAGGED' | 'ASSET_ISSUANCE' | 'AVAILABLE_ASSETS' | 'STOCKROOM_NAME' | string
+  sortBy?: 'TOTAL_TAGGED' | 'ISSUANCE' | 'AVAILABLE' | 'STOCKROOM' | string
   sortDesc?: boolean
   stockroomId?: number
   search?: string

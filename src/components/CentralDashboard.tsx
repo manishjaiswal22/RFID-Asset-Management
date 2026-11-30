@@ -142,20 +142,20 @@ export const CentralDashboard: React.FC<CentralDashboardProps> = ({
     return match?.stockroomId
   }, [selectedStore, apiStockrooms])
 
-  // Map table SortField to API sortBy parameter
+  // Map table SortField to API sortBy parameter (matching SP_CENTRAL_DASHBOARD_API)
   const getSortByParam = (
     field: SortField
-  ): 'TOTAL_TAGGED' | 'ASSET_ISSUANCE' | 'AVAILABLE_ASSETS' | 'STOCKROOM_NAME' => {
+  ): 'TOTAL_TAGGED' | 'ISSUANCE' | 'AVAILABLE' | 'STOCKROOM' => {
     switch (field) {
       case 'totalAssets':
         return 'TOTAL_TAGGED'
       case 'totalOut':
-        return 'ASSET_ISSUANCE'
+        return 'ISSUANCE'
       case 'totalIn':
-        return 'AVAILABLE_ASSETS'
+        return 'AVAILABLE'
       case 'storeName':
       default:
-        return 'STOCKROOM_NAME'
+        return 'STOCKROOM'
     }
   }
 
