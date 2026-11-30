@@ -35,6 +35,7 @@ import { extractMoveFromJson, normalizeMove } from '../utils/moveUtils'
 import { TooltipTop, TooltipBottom } from './Tooltip'
 import { Toast, type ToastNotification } from './Toast'
 import ConnectionStatusPill from './ConnectionStatusPill'
+import { ExportExcelModal } from './ExportExcelModal'
 import { useDebounce } from '../utils/useDebounce'
 import { dashboardService } from '../services/dashboardService'
 import { authService } from '../services/authService'
@@ -1001,17 +1002,6 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
     }
   }, [isAdmin, selectedStore, resolvedStockroomId])
 
-  useEffect(() => {
-    if (!isExportFiltersOpen) return
-    const handleOutsideClick = (e: MouseEvent) => {
-      if (exportFiltersRef.current && !exportFiltersRef.current.contains(e.target as Node)) {
-        setIsExportFiltersOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', handleOutsideClick)
-    return () => document.removeEventListener('mousedown', handleOutsideClick)
-  }, [isExportFiltersOpen])
-
   const handleExportExcel = async () => {
     if (!hasData) return
     setIsExportFiltersOpen(false)
@@ -1601,19 +1591,25 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
             {/* Left: Tab Switcher + Search input */}
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 flex-1 min-w-0">
               {/* 2-Tab Switcher */}
-              <div className="inline-flex items-center p-0.5 rounded-xl bg-[#EAE7DF]/60 dark:bg-[#181818] border border-[#EAE7DF] dark:border-[#333333] shrink-0 self-start sm:self-auto">
+              <div className="inline-flex items-center p-0.5 rounded-xl bg-white dark:bg-[#1E1E1E] border border-[#EAE7DF] dark:border-[#333333] shrink-0 self-start sm:self-auto">
                 <button
                   type="button"
                   onClick={() => setActiveTab('movements')}
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
                     isMovementsTab
-                      ? 'bg-white dark:bg-[#2A2A2A] text-[#171717] dark:text-[#EDEDED] shadow-2xs'
-                      : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#171717] dark:hover:text-[#EDEDED]'
+                      ? 'bg-[#E0F2FE] dark:bg-[#0284C7]/25 text-[#0369A1] dark:text-[#38BDF8] border border-[#BAE6FD] dark:border-[#0284C7]/40 shadow-2xs'
+                      : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#171717] dark:hover:text-[#EDEDED] border border-transparent'
                   }`}
                 >
                   <ArrowUpDown className="w-3 h-3" />
                   <span>Asset Movements</span>
-                  <span className="px-1.5 py-0.2 rounded-md text-[10px] font-extrabold bg-[#F1F5F9] dark:bg-[#1E1E1E] text-[#475569] dark:text-[#CBD5E1] tabular-nums">
+                  <span
+                    className={`px-1.5 py-0.2 rounded-md text-[10px] font-extrabold tabular-nums ${
+                      isMovementsTab
+                        ? 'bg-white/90 dark:bg-[#0C4A6E]/60 text-[#0369A1] dark:text-[#7DD3FC]'
+                        : 'bg-[#F1F5F9] dark:bg-[#1E1E1E] text-[#475569] dark:text-[#CBD5E1]'
+                    }`}
+                  >
                     {pagination.totalRecords}
                   </span>
                 </button>
@@ -1622,13 +1618,19 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                   onClick={() => setActiveTab('all-assets')}
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
                     !isMovementsTab
-                      ? 'bg-white dark:bg-[#2A2A2A] text-[#171717] dark:text-[#EDEDED] shadow-2xs'
-                      : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#171717] dark:hover:text-[#EDEDED]'
+                      ? 'bg-[#E0F2FE] dark:bg-[#0284C7]/25 text-[#0369A1] dark:text-[#38BDF8] border border-[#BAE6FD] dark:border-[#0284C7]/40 shadow-2xs'
+                      : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#171717] dark:hover:text-[#EDEDED] border border-transparent'
                   }`}
                 >
                   <Layers className="w-3 h-3" />
                   <span>All Tagged Assets</span>
-                  <span className="px-1.5 py-0.2 rounded-md text-[10px] font-extrabold bg-[#F1F5F9] dark:bg-[#1E1E1E] text-[#475569] dark:text-[#CBD5E1] tabular-nums">
+                  <span
+                    className={`px-1.5 py-0.2 rounded-md text-[10px] font-extrabold tabular-nums ${
+                      !isMovementsTab
+                        ? 'bg-white/90 dark:bg-[#0C4A6E]/60 text-[#0369A1] dark:text-[#7DD3FC]'
+                        : 'bg-[#F1F5F9] dark:bg-[#1E1E1E] text-[#475569] dark:text-[#CBD5E1]'
+                    }`}
+                  >
                     {summary?.totalTaggedAssets ?? allAssetsPagination.totalRecords}
                   </span>
                 </button>
@@ -1759,142 +1761,6 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                   </button>
                 </TooltipBottom>
 
-                {isExportFiltersOpen && (
-                  <div className="absolute right-0 mt-2 w-72 sm:w-80 bg-white dark:bg-[#1E1E1E] border border-[#EAE7DF] dark:border-[#333333] rounded-2xl shadow-xl p-3.5 z-50 space-y-3">
-                    <div className="flex items-center justify-between border-b border-[#EAE7DF]/70 dark:border-[#2C2C2C] pb-2">
-                      <div>
-                        <h4 className="text-xs font-bold text-[#171717] dark:text-[#EDEDED]">
-                          Export to Excel
-                        </h4>
-                        <p className="text-[10.5px] text-[#64748B] dark:text-[#94A3B8]">
-                          Exporting:{' '}
-                          <span className="font-semibold text-[#171717] dark:text-[#EDEDED]">
-                            {isMovementsTab ? 'Asset Movements' : 'All Tagged Assets'}
-                          </span>
-                        </p>
-                      </div>
-                      {activeExportFilterCount > 0 && (
-                        <button
-                          type="button"
-                          onClick={resetExportFilters}
-                          className="text-[11px] font-semibold text-[#1D63ED] dark:text-[#60A5FA] hover:underline cursor-pointer"
-                        >
-                          Reset
-                        </button>
-                      )}
-                    </div>
-
-                    {isMovementsTab && (
-                      <div>
-                        <label className="block text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] mb-1">
-                          Move Direction
-                        </label>
-                        <div className="grid grid-cols-3 gap-1.5">
-                          {(
-                            [
-                              { value: '', label: 'All' },
-                              { value: 'IN', label: 'IN' },
-                              { value: 'OUT', label: 'OUT' }
-                            ] as const
-                          ).map((opt) => (
-                            <button
-                              key={opt.label}
-                              type="button"
-                              onClick={() => setExportMoveFilter(opt.value)}
-                              className={`h-7 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
-                                exportMoveFilter === opt.value
-                                  ? 'bg-[#171717] dark:bg-white text-white dark:text-[#171717] border-[#171717] dark:border-white'
-                                  : 'bg-[#FAF9F6] dark:bg-[#181818] text-[#475569] dark:text-[#CBD5E1] border-[#EAE7DF] dark:border-[#333333]'
-                              }`}
-                            >
-                              {opt.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <label className="block text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] mb-1">
-                          From Date
-                        </label>
-                        <input
-                          type="date"
-                          value={exportFromDate}
-                          onChange={(e) => setExportFromDate(e.target.value)}
-                          className="w-full h-8 px-2 text-xs bg-white dark:bg-[#181818] border border-[#EAE7DF] dark:border-[#333333] rounded-xl text-[#171717] dark:text-[#EDEDED] outline-none focus:border-[#1D63ED]"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] mb-1">
-                          To Date
-                        </label>
-                        <input
-                          type="date"
-                          value={exportToDate}
-                          onChange={(e) => setExportToDate(e.target.value)}
-                          className="w-full h-8 px-2 text-xs bg-white dark:bg-[#181818] border border-[#EAE7DF] dark:border-[#333333] rounded-xl text-[#171717] dark:text-[#EDEDED] outline-none focus:border-[#1D63ED]"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] mb-1">
-                        Asset State
-                      </label>
-                      <select
-                        value={exportStateFilter}
-                        onChange={(e) => setExportStateFilter(e.target.value)}
-                        className="w-full h-8 px-2 text-xs bg-white dark:bg-[#181818] border border-[#EAE7DF] dark:border-[#333333] rounded-xl text-[#171717] dark:text-[#EDEDED] outline-none cursor-pointer focus:border-[#1D63ED]"
-                      >
-                        <option value="">All States</option>
-                        {exportFilterOptions.states.map((st) => (
-                          <option key={st} value={st}>
-                            {st}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] mb-1">
-                        Substate
-                      </label>
-                      <select
-                        value={exportSubstateFilter}
-                        onChange={(e) => setExportSubstateFilter(e.target.value)}
-                        className="w-full h-8 px-2 text-xs bg-white dark:bg-[#181818] border border-[#EAE7DF] dark:border-[#333333] rounded-xl text-[#171717] dark:text-[#EDEDED] outline-none cursor-pointer focus:border-[#1D63ED]"
-                      >
-                        <option value="">All Substates</option>
-                        {exportFilterOptions.substates.map((sub) => (
-                          <option key={sub} value={sub}>
-                            {sub}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div className="pt-1 flex items-center justify-end gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setIsExportFiltersOpen(false)}
-                        className="h-8 px-3 rounded-xl border border-[#EAE7DF] dark:border-[#333333] text-xs font-semibold text-[#475569] dark:text-[#CBD5E1] hover:bg-[#FAF9F6] dark:hover:bg-[#252525] cursor-pointer"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        disabled={!hasData || isExportingExcel}
-                        onClick={handleExportExcel}
-                        className="h-8 px-3.5 rounded-xl bg-[#00875A] hover:bg-[#00704A] disabled:opacity-40 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <FileSpreadsheet className="w-3.5 h-3.5" />
-                        <span>Download Excel</span>
-                      </button>
-                    </div>
-                  </div>
-                )}
               </div>
             </div>
           </div>
@@ -2436,7 +2302,7 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                     </th>
                     <th
                       onClick={() => handleAllAssetsSort('MAKE_MODEL')}
-                      className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[21%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
+                      className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[30%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
                     >
                       <div className="flex items-center gap-1">
                         <span>Make / Model</span>
@@ -2451,7 +2317,7 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                     </th>
                     <th
                       onClick={() => handleAllAssetsSort('STATE')}
-                      className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[18%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
+                      className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[20%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
                     >
                       <div className="flex items-center gap-1">
                         <span>State &amp; Substate</span>
@@ -2479,9 +2345,6 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                         )}
                       </div>
                     </th>
-                    <th className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[14%] bg-[#F4F7FB] dark:bg-[#252830]">
-                      <span>Assigned To</span>
-                    </th>
                   </tr>
                 </thead>
                 <tbody
@@ -2491,7 +2354,7 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                 >
                   {allAssetsRows.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="py-8 text-center text-[#99958D]">
+                      <td colSpan={5} className="py-8 text-center text-[#99958D]">
                         {isLoadingAllAssets ? (
                           <div className="flex items-center justify-center gap-2 py-4">
                             <Loader2 className="w-4 h-4 animate-spin text-[#1D63ED]" />
@@ -2587,13 +2450,6 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                         <td className="py-1.5 px-2 text-xs text-[#475569] dark:text-[#94A3B8] font-medium">
                           <div className="truncate" title={item.assetLocation}>
                             {item.assetLocation || '-'}
-                          </div>
-                        </td>
-
-                        {/* Assigned To */}
-                        <td className="py-1.5 px-2 text-xs text-[#475569] dark:text-[#94A3B8] font-medium">
-                          <div className="truncate" title={item.assignedTo}>
-                            {item.assignedTo || '-'}
                           </div>
                         </td>
                       </tr>
@@ -2731,6 +2587,29 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
         asset={selectedAssetDetail}
         onClose={() => setIsDetailOpen(false)}
         getAssetStateBadge={getAssetStateBadge}
+      />
+
+      <ExportExcelModal
+        isOpen={isExportFiltersOpen}
+        onClose={() => setIsExportFiltersOpen(false)}
+        onDownload={handleExportExcel}
+        isMovementsTab={isMovementsTab}
+        isExportingExcel={isExportingExcel}
+        hasData={hasData}
+        exportMoveFilter={exportMoveFilter}
+        setExportMoveFilter={setExportMoveFilter}
+        exportFromDate={exportFromDate}
+        setExportFromDate={setExportFromDate}
+        exportToDate={exportToDate}
+        setExportToDate={setExportToDate}
+        exportStateFilter={exportStateFilter}
+        setExportStateFilter={setExportStateFilter}
+        exportSubstateFilter={exportSubstateFilter}
+        setExportSubstateFilter={setExportSubstateFilter}
+        stateOptions={exportFilterOptions.states}
+        substateOptions={exportFilterOptions.substates}
+        activeFilterCount={activeExportFilterCount}
+        onResetFilters={resetExportFilters}
       />
     </div>
   )

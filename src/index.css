@@ -194,3 +194,153 @@ tr.row-promoted-active-red {
 
 
 
+
+/* Modern styling overrides for react-datetime-picker inside ExportExcelModal */
+.react-dtp-wrapper .react-datetime-picker {
+  width: 100%;
+}
+
+.react-dtp-wrapper .react-datetime-picker__wrapper {
+  border: none !important;
+  padding: 0;
+  gap: 4px;
+  align-items: center;
+}
+
+.react-dtp-wrapper .react-datetime-picker__inputGroup {
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: #171717;
+}
+
+.dark .react-dtp-wrapper .react-datetime-picker__inputGroup {
+  color: #ededed;
+}
+
+.react-dtp-wrapper .react-datetime-picker__inputGroup__input {
+  background: transparent !important;
+  outline: none;
+}
+
+.react-dtp-wrapper .react-datetime-picker__inputGroup__input:invalid {
+  background: transparent !important;
+}
+
+.react-dtp-wrapper .react-datetime-picker__inputGroup__input:focus {
+  background: #eff6ff !important;
+  color: #1d63ed;
+}
+
+.dark .react-dtp-wrapper .react-datetime-picker__inputGroup__input:focus {
+  background: rgba(29, 99, 237, 0.25) !important;
+  color: #60a5fa;
+}
+
+.react-dtp-wrapper .react-datetime-picker__button {
+  padding: 3px;
+  border-radius: 6px;
+  transition: background-color 0.15s ease;
+}
+
+.react-dtp-wrapper .react-datetime-picker__button:hover {
+  background-color: #f1f5f9;
+}
+
+.dark .react-dtp-wrapper .react-datetime-picker__button:hover {
+  background-color: #2a2a2a;
+}
+
+.react-dtp-wrapper .react-datetime-picker__calendar {
+  z-index: 60 !important;
+  margin-top: 6px;
+}
+
+.react-dtp-wrapper .react-calendar {
+  width: 280px;
+  border: 1px solid #eae7df !important;
+  border-radius: 14px !important;
+  box-shadow: 0 16px 32px -8px rgba(0, 0, 0, 0.14) !important;
+  padding: 10px;
+  font-family: inherit !important;
+  background: #ffffff !important;
+}
+
+.dark .react-dtp-wrapper .react-calendar {
+  border-color: #333333 !important;
+  background: #1e1e1e !important;
+  color: #ededed !important;
+  box-shadow: 0 16px 32px -8px rgba(0, 0, 0, 0.5) !important;
+}
+
+.react-dtp-wrapper .react-calendar__navigation {
+  margin-bottom: 6px;
+  height: 32px;
+}
+
+.react-dtp-wrapper .react-calendar__navigation button {
+  min-width: 28px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #171717;
+}
+
+.dark .react-dtp-wrapper .react-calendar__navigation button {
+  color: #ededed;
+}
+
+.react-dtp-wrapper .react-calendar__navigation button:enabled:hover,
+.react-dtp-wrapper .react-calendar__navigation button:enabled:focus {
+  background-color: #f1f5f9 !important;
+}
+
+.dark .react-dtp-wrapper .react-calendar__navigation button:enabled:hover,
+.dark .react-dtp-wrapper .react-calendar__navigation button:enabled:focus {
+  background-color: #2a2a2a !important;
+}
+
+.react-dtp-wrapper .react-calendar__month-view__weekdays {
+  font-size: 10px;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+}
+
+.react-dtp-wrapper .react-calendar__month-view__weekdays abbr {
+  text-decoration: none;
+}
+
+.react-dtp-wrapper .react-calendar__tile {
+  border-radius: 8px;
+  padding: 6px 4px;
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.react-dtp-wrapper .react-calendar__tile:enabled:hover,
+.react-dtp-wrapper .react-calendar__tile:enabled:focus {
+  background-color: #f1f5f9 !important;
+}
+
+.dark .react-dtp-wrapper .react-calendar__tile:enabled:hover,
+.dark .react-dtp-wrapper .react-calendar__tile:enabled:focus {
+  background-color: #2a2a2a !important;
+}
+
+.react-dtp-wrapper .react-calendar__tile--now {
+  background: #e0f2fe !important;
+  color: #0369a1 !important;
+  font-weight: 700;
+}
+
+.dark .react-dtp-wrapper .react-calendar__tile--now {
+  background: rgba(2, 132, 199, 0.25) !important;
+  color: #38bdf8 !important;
+}
+
+.react-dtp-wrapper .react-calendar__tile--active {
+  background: #1d63ed !important;
+  color: #ffffff !important;
+  font-weight: 700;
+}
