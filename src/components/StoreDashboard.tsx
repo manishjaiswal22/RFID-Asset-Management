@@ -1820,7 +1820,7 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                 </TooltipBottom>
 
                 {isExportFiltersOpen && (
-                  <div className="absolute right-0 mt-2 w-72 sm:w-80 bg-white dark:bg-[#1E1E1E] border border-[#EAE7DF] dark:border-[#333333] rounded-2xl shadow-xl p-3.5 z-50 space-y-3">
+                  <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-[#1E1E1E] border border-[#EAE7DF] dark:border-[#333333] rounded-2xl shadow-xl p-3.5 z-50 space-y-3">
                     <div className="flex items-center justify-between border-b border-[#EAE7DF]/70 dark:border-[#2C2C2C] pb-2">
                       <div>
                         <h4 className="text-xs font-bold text-[#171717] dark:text-[#EDEDED]">
@@ -1874,13 +1874,13 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                       </div>
                     )}
 
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <div>
                         <label className="block text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] mb-1">
-                          From Date
+                          From Date &amp; Time
                         </label>
                         <input
-                          type="date"
+                          type="datetime-local"
                           value={exportFromDate}
                           onChange={(e) => setExportFromDate(e.target.value)}
                           className="w-full h-8 px-2 text-xs bg-white dark:bg-[#181818] border border-[#EAE7DF] dark:border-[#333333] rounded-xl text-[#171717] dark:text-[#EDEDED] outline-none focus:border-[#1D63ED]"
@@ -1888,10 +1888,10 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                       </div>
                       <div>
                         <label className="block text-[10px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] mb-1">
-                          To Date
+                          To Date &amp; Time
                         </label>
                         <input
-                          type="date"
+                          type="datetime-local"
                           value={exportToDate}
                           onChange={(e) => setExportToDate(e.target.value)}
                           className="w-full h-8 px-2 text-xs bg-white dark:bg-[#181818] border border-[#EAE7DF] dark:border-[#333333] rounded-xl text-[#171717] dark:text-[#EDEDED] outline-none focus:border-[#1D63ED]"
