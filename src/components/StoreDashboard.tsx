@@ -14,6 +14,8 @@ import {
   Search,
   FileSpreadsheet,
   ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
   ChevronLeft,
   ChevronRight,
   Loader2,
@@ -1661,7 +1663,13 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                   >
                     <div className="flex items-center gap-1">
                       <span>Date-Time</span>
-                      <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
+                      {sortField !== 'movementDateTime' ? (
+                        <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
+                      ) : sortOrder === 'asc' ? (
+                        <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
+                      ) : (
+                        <ArrowDown className="w-3.5 h-3.5 text-[#DC2626] dark:text-[#F87171] shrink-0" />
+                      )}
                     </div>
                   </th>
                   <th
@@ -1670,7 +1678,13 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                   >
                     <div className="flex items-center gap-1">
                       <span>Asset Tag</span>
-                      <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
+                      {sortField !== 'assetTag' ? (
+                        <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
+                      ) : sortOrder === 'asc' ? (
+                        <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
+                      ) : (
+                        <ArrowDown className="w-3.5 h-3.5 text-[#DC2626] dark:text-[#F87171] shrink-0" />
+                      )}
                     </div>
                   </th>
                   <th
@@ -1679,7 +1693,13 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                   >
                     <div className="flex items-center gap-1">
                       <span>Serial No</span>
-                      <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
+                      {sortField !== 'serialNumber' ? (
+                        <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
+                      ) : sortOrder === 'asc' ? (
+                        <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
+                      ) : (
+                        <ArrowDown className="w-3.5 h-3.5 text-[#DC2626] dark:text-[#F87171] shrink-0" />
+                      )}
                     </div>
                   </th>
                   <th
@@ -1688,7 +1708,13 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                   >
                     <div className="flex items-center gap-1">
                       <span>Make / Model</span>
-                      <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
+                      {sortField !== 'makeModel' ? (
+                        <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
+                      ) : sortOrder === 'asc' ? (
+                        <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
+                      ) : (
+                        <ArrowDown className="w-3.5 h-3.5 text-[#DC2626] dark:text-[#F87171] shrink-0" />
+                      )}
                     </div>
                   </th>
                   <th
@@ -1697,7 +1723,13 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                   >
                     <div className="flex items-center gap-1">
                       <span>Asset Description</span>
-                      <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
+                      {sortField !== 'assetDescription' ? (
+                        <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
+                      ) : sortOrder === 'asc' ? (
+                        <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
+                      ) : (
+                        <ArrowDown className="w-3.5 h-3.5 text-[#DC2626] dark:text-[#F87171] shrink-0" />
+                      )}
                     </div>
                   </th>
                   <th
@@ -1706,7 +1738,13 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                   >
                     <div className="flex items-center justify-center gap-1">
                       <span>Move</span>
-                      <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
+                      {sortField !== 'move' ? (
+                        <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
+                      ) : sortOrder === 'asc' ? (
+                        <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
+                      ) : (
+                        <ArrowDown className="w-3.5 h-3.5 text-[#DC2626] dark:text-[#F87171] shrink-0" />
+                      )}
                     </div>
                   </th>
                 </tr>

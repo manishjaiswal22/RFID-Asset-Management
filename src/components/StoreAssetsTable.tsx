@@ -8,6 +8,8 @@ import {
   ChevronLeft,
   ChevronRight,
   ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
   X,
   Eye,
   Loader2
@@ -114,6 +116,17 @@ export default function StoreAssetsTable({
   const currentPage = isServerSide ? (serverCurrentPage ?? 1) : internalCurrentPage
 
   const activeStores = storesData || DUMMY_STORE_RECORDS
+
+  const renderSortIcon = (field: SortField) => {
+    if (sortField !== field) {
+      return <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
+    }
+    return sortOrder === 'asc' ? (
+      <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
+    ) : (
+      <ArrowDown className="w-3.5 h-3.5 text-[#DC2626] dark:text-[#F87171] shrink-0" />
+    )
+  }
 
   const handleSort = (field: SortField) => {
     if (isServerSide) {
@@ -767,7 +780,7 @@ export default function StoreAssetsTable({
                 <div className="flex items-center gap-1.5">
                   <Building2 className="w-3.5 h-3.5 text-[#0284C7] shrink-0" />
                   <span>Stock Room</span>
-                  <ArrowUpDown className="w-3 h-3 text-[#94A3B8]" />
+                  {renderSortIcon('storeName')}
                 </div>
               </th>
 
@@ -778,7 +791,7 @@ export default function StoreAssetsTable({
               >
                 <div className="flex items-center justify-end gap-1.5">
                   <span>Total Tagged Assets</span>
-                  <ArrowUpDown className="w-3 h-3 text-[#94A3B8]" />
+                  {renderSortIcon('totalAssets')}
                 </div>
               </th>
 
@@ -790,7 +803,7 @@ export default function StoreAssetsTable({
                 <div className="flex items-center justify-end gap-1.5">
                   <ArrowUpRight className="w-3.5 h-3.5 text-[#EA580C]" />
                   <span>Asset Issuance</span>
-                  <ArrowUpDown className="w-3 h-3 text-[#94A3B8]" />
+                  {renderSortIcon('totalOut')}
                 </div>
               </th>
 
@@ -802,7 +815,7 @@ export default function StoreAssetsTable({
                 <div className="flex items-center justify-end gap-1.5">
                   <ArrowDownLeft className="w-3.5 h-3.5 text-[#059669]" />
                   <span>Available Assets</span>
-                  <ArrowUpDown className="w-3 h-3 text-[#94A3B8]" />
+                  {renderSortIcon('totalIn')}
                 </div>
               </th>
             </tr>
