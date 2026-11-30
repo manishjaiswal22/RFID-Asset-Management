@@ -7,7 +7,11 @@ import type {
 } from '../types/centralDashboard'
 import type {
   StockroomDashboardParams,
-  StockroomDashboardResponse
+  StockroomDashboardResponse,
+  StockroomAllAssetsParams,
+  StockroomAllAssetsResponse,
+  AssetDetailParams,
+  AssetDetail
 } from '../types/stockroomDashboard'
 
 const getApiBaseUrl = (): string => {
@@ -149,5 +153,79 @@ export const dashboardService = {
 
     const data = await response.json()
     return data as StockroomDashboardResponse
+  },
+
+  async getAllTaggedAssets(
+    params?: StockroomAllAssetsParams,
+    signal?: AbortSignal
+  ): Promise<StockroomAllAssetsResponse> {
+    const query = new URLSearchParams()
+    if (params?.stockroomId !== undefined)
+      query.set('stockroomId', String(params.stockroomId))
+    if (params?.page !== undefined) query.set('page', String(params.page))
+    if (params?.pageSize !== undefined)
+      query.set('pageSize', String(params.pageSize))
+    if (params?.search) query.set('search', params.search)
+    if (params?.sortBy) query.set('sortBy', params.sortBy)
+    if (params?.sortDesc !== undefined)
+      query.set('sortDesc', String(params.sortDesc))
+
+    const queryString = query.toString()
+    const url = `${getApiBaseUrl()}/dashboard/stockroom/assets${queryString ? `?${queryString}` : ''}`
+
+    const response = await apiFetch(url, {
+      method: 'GET',
+      headers: {
+        Accept: 'application/json'
+      },
+      signal
+    })
+
+    checkResponseAuth(response)
+
+    if (!response.ok) {
+      throw new Error(
+        `Failed to fetch all tagged assets: ${response.status} ${response.statusText}`
+      )
+    }
+
+    const data = await response.json()
+    return data as StockroomAllAssetsResponse
+  },
+
+  async getAssetDetail(
+    params: AssetDetailParams,
+    signal?: AbortSignal
+  ): Promise<AssetDetail> {
+    const query = new URLSearchParams()
+    if (params.stockroomId !== undefined)
+      query.set('stockroomId', String(params.stockroomId))
+    if (params.assetId !== undefined)
+      query.set('assetId', String(params.assetId))
+    if (params.assetTag) query.set('assetTag', params.assetTag)
+    if (params.serialNumber) query.set('serialNumber', params.serialNumber)
+
+    const url = `${getApiBaseUrl()}/dashboard/stockroom/asset-detail?${query.toString()}`
+
+    const response = await apiFetch(url, {
+      method: 'GET',
+      headers: {
+        Accept: 'application/json'
+      },
+      signal
+    })
+
+    checkResponseAuth(response)
+
+    if (!response.ok) {
+      const errData = await response.json().catch(() => null)
+      throw new Error(
+        errData?.message ||
+          `Failed to fetch asset details: ${response.status} ${response.statusText}`
+      )
+    }
+
+    const data = await response.json()
+    return data as AssetDetail
   }
 }

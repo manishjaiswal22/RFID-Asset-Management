@@ -20,10 +20,13 @@ import {
   ChevronRight,
   Loader2,
   Radio,
-  X
+  X,
+  Layers,
+  MapPin
 } from 'lucide-react'
 import StoreFilter, { type StoreItem } from './StoreFilter'
 import TickerNumber from './TickerNumber'
+import { AssetDetailModal } from './AssetDetailModal'
 import { downloadExcelExport } from '../services/exportService'
 import { extractMoveFromJson, normalizeMove } from '../utils/moveUtils'
 import { TooltipTop, TooltipBottom } from './Tooltip'
@@ -39,7 +42,10 @@ import type {
   StockroomSummary,
   LatestAssetRead,
   StockroomPagination,
-  StockroomMovementRow
+  StockroomMovementRow,
+  StockroomAllAssetRow,
+  StockroomAllAssetsSortBy,
+  AssetDetail
 } from '../types/stockroomDashboard'
 
 type SortField =
@@ -154,6 +160,7 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
   )
 
   // DataTable Filtering, Sorting & Pagination State
+  const [activeTab, setActiveTab] = useState<'movements' | 'all-assets'>('movements')
   const [searchQuery, setSearchQuery] = useState('')
   // Debounce movement records table search by 300ms
   const debouncedSearch = useDebounce(searchQuery, 300)
@@ -161,6 +168,30 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
   const [sortOrder, setSortOrder] = useState<SortOrder>('desc')
   const [rowsPerPage, setRowsPerPage] = useState<number | 'all'>(10)
   const [currentPage, setCurrentPage] = useState<number>(1)
+
+  // All Tagged Assets Tab State
+  const [allAssetsRows, setAllAssetsRows] = useState<StockroomAllAssetRow[]>([])
+  const [allAssetsPagination, setAllAssetsPagination] = useState<StockroomPagination>({
+    page: 1,
+    pageSize: 10,
+    totalRecords: 0,
+    totalPages: 1
+  })
+  const [isLoadingAllAssets, setIsLoadingAllAssets] = useState(false)
+  const [allAssetsSearch, setAllAssetsSearch] = useState('')
+  const debouncedAllAssetsSearch = useDebounce(allAssetsSearch, 300)
+  const [allAssetsSortField, setAllAssetsSortField] = useState<StockroomAllAssetsSortBy>('ASSET_TAG')
+  const [allAssetsSortOrder, setAllAssetsSortOrder] = useState<SortOrder>('asc')
+  const [allAssetsRowsPerPage, setAllAssetsRowsPerPage] = useState<number | 'all'>(10)
+  const [allAssetsPage, setAllAssetsPage] = useState<number>(1)
+
+  // Asset Detail Modal State
+  const [isDetailOpen, setIsDetailOpen] = useState(false)
+  const [isDetailLoading, setIsDetailLoading] = useState(false)
+  const [detailError, setDetailError] = useState<string | null>(null)
+  const [selectedAssetDetail, setSelectedAssetDetail] = useState<AssetDetail | null>(null)
+  const detailAbortRef = useRef<AbortController | null>(null)
+
 
   const cardsRef = useRef<HTMLDivElement>(null)
   const toolbarRef = useRef<HTMLDivElement>(null)
@@ -278,6 +309,117 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
     )
     return match?.stockroomName
   }, [selectedStore, apiStockrooms])
+
+  const handleOpenAssetDetail = useCallback(
+    async (assetId: number) => {
+      if (!assetId) return
+      if (detailAbortRef.current) {
+        detailAbortRef.current.abort()
+      }
+      const controller = new AbortController()
+      detailAbortRef.current = controller
+
+      setIsDetailOpen(true)
+      setIsDetailLoading(true)
+      setDetailError(null)
+      setSelectedAssetDetail(null)
+
+      try {
+        const detail = await dashboardService.getAssetDetail(
+          { assetId, stockroomId: resolvedStockroomId },
+          controller.signal
+        )
+        if (!controller.signal.aborted) {
+          setSelectedAssetDetail(detail)
+        }
+      } catch (err: any) {
+        if (err?.name === 'AbortError') return
+        setDetailError(err?.message || 'Failed to load asset details.')
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsDetailLoading(false)
+        }
+      }
+    },
+    [resolvedStockroomId]
+  )
+
+  useEffect(() => {
+    return () => {
+      if (detailAbortRef.current) {
+        detailAbortRef.current.abort()
+      }
+    }
+  }, [])
+
+  const handleAllAssetsSort = (field: StockroomAllAssetsSortBy) => {
+    if (allAssetsSortField === field) {
+      setAllAssetsSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'))
+    } else {
+      setAllAssetsSortField(field)
+      setAllAssetsSortOrder('asc')
+    }
+    setAllAssetsPage(1)
+  }
+
+  useEffect(() => {
+    setAllAssetsPage(1)
+  }, [debouncedAllAssetsSearch, resolvedStockroomId])
+
+  // Fetch All Tagged Assets when activeTab === 'all-assets'
+  useEffect(() => {
+    if (activeTab !== 'all-assets') return
+    const controller = new AbortController()
+    let isMounted = true
+
+    const loadAllAssets = async () => {
+      setIsLoadingAllAssets(true)
+      try {
+        const pageSize = allAssetsRowsPerPage === 'all' ? 500 : allAssetsRowsPerPage
+        const res = await dashboardService.getAllTaggedAssets(
+          {
+            stockroomId: resolvedStockroomId,
+            search: debouncedAllAssetsSearch || undefined,
+            page: allAssetsPage,
+            pageSize,
+            sortBy: allAssetsSortField,
+            sortDesc: allAssetsSortOrder === 'desc'
+          },
+          controller.signal
+        )
+        if (!isMounted) return
+        setAllAssetsRows(res.rows || [])
+        if (res.pagination) {
+          setAllAssetsPagination(res.pagination)
+        }
+      } catch (err: any) {
+        if (err?.name === 'AbortError') return
+        if (isMounted) {
+          showNotification('error', err?.message || 'Failed to load all tagged assets.')
+        }
+      } finally {
+        if (isMounted) {
+          setIsLoadingAllAssets(false)
+        }
+      }
+    }
+
+    loadAllAssets()
+
+    return () => {
+      isMounted = false
+      controller.abort()
+    }
+  }, [
+    activeTab,
+    resolvedStockroomId,
+    debouncedAllAssetsSearch,
+    allAssetsPage,
+    allAssetsRowsPerPage,
+    allAssetsSortField,
+    allAssetsSortOrder,
+    showNotification
+  ])
 
   // Map table SortField to API sortBy parameter (matching SP_CENTRAL_DASHBOARD_API)
   const getSortByParam = (
@@ -803,17 +945,28 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
     setCurrentPage(1)
   }
 
-  // Pagination calculations
-  const totalRecords = pagination.totalRecords
-  const hasData = totalRecords > 0 || movementRows.length > 0
-  const isAll = rowsPerPage === 'all'
-  const effectiveLimit = isAll ? Math.max(totalRecords, 1) : rowsPerPage
-  const totalPages = pagination.totalPages
-  const startIndex = isAll ? 0 : (currentPage - 1) * effectiveLimit
+  // Pagination calculations (tab-aware)
+  const isMovementsTab = activeTab === 'movements'
+  const totalRecords = isMovementsTab ? pagination.totalRecords : allAssetsPagination.totalRecords
+  const hasData = pagination.totalRecords > 0 || movementRows.length > 0
+  const activeRowsPerPage = isMovementsTab ? rowsPerPage : allAssetsRowsPerPage
+  const isAll = activeRowsPerPage === 'all'
+  const effectiveLimit = isAll ? Math.max(totalRecords, 1) : activeRowsPerPage
+  const totalPages = isMovementsTab ? pagination.totalPages : allAssetsPagination.totalPages
+  const activePage = isMovementsTab ? currentPage : allAssetsPage
+  const setActivePage = (updater: number | ((p: number) => number)) => {
+    if (isMovementsTab) {
+      setCurrentPage(updater)
+    } else {
+      setAllAssetsPage(updater)
+    }
+  }
+  const activeRowsCount = isMovementsTab ? movementRows.length : allAssetsRows.length
+  const startIndex = isAll ? 0 : (activePage - 1) * effectiveLimit
   const displayStart = totalRecords === 0 ? 0 : startIndex + 1
   const displayEnd = isAll
     ? totalRecords
-    : Math.min(startIndex + movementRows.length, totalRecords)
+    : Math.min(startIndex + activeRowsCount, totalRecords)
 
   // Live movement counts for footer (Total IN and Total OUT)
   const movementTotals = useMemo(() => {
@@ -831,9 +984,9 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
         pages.push(i)
       }
     } else {
-      if (currentPage <= 3) {
+      if (activePage <= 3) {
         pages.push(1, 2, 3, 4, '...', totalPages)
-      } else if (currentPage >= totalPages - 2) {
+      } else if (activePage >= totalPages - 2) {
         pages.push(
           1,
           '...',
@@ -846,9 +999,9 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
         pages.push(
           1,
           '...',
-          currentPage - 1,
-          currentPage,
-          currentPage + 1,
+          activePage - 1,
+          activePage,
+          activePage + 1,
           '...',
           totalPages
         )
@@ -1129,9 +1282,14 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                           {activeAsset.makeModel}
                         </h4>
                         {activeAsset.assetId && (
-                          <span className="px-1.5 py-0.5 rounded-md bg-white dark:bg-[#1C1C1C] border border-[#EAE7DF] dark:border-[#333] text-[9.5px] font-mono font-semibold text-[#64748B] dark:text-[#94A3B8]">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenAssetDetail(activeAsset.assetId)}
+                            className="px-1.5 py-0.5 rounded-md bg-white dark:bg-[#1C1C1C] border border-[#EAE7DF] dark:border-[#333] text-[9.5px] font-mono font-semibold text-[#1D63ED] dark:text-[#60A5FA] hover:border-[#1D63ED]/50 hover:bg-[#F0F6FF] dark:hover:bg-[#132238] transition-colors cursor-pointer"
+                            title="View full asset details"
+                          >
                             ID #{activeAsset.assetId}
-                          </span>
+                          </button>
                         )}
                       </div>
                       <div className="flex items-center gap-1 text-[10px] sm:text-[10.5px] font-medium text-[#64748B] dark:text-[#94A3B8] mt-0.5">
@@ -1326,11 +1484,18 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                   <div className="grid grid-cols-2 gap-2 text-xs">
                     <div>
                       <p className="text-[9.5px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] mb-1">
-                        Asset State
+                        Asset State &amp; Substate
                       </p>
-                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-md font-bold text-xs ${getAssetStateBadge(activeAsset.assetState)}`}>
-                        {activeAsset.assetState || 'InStock'}
-                      </span>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-md font-bold text-xs ${getAssetStateBadge(activeAsset.assetState)}`}>
+                          {activeAsset.assetState || 'InStock'}
+                        </span>
+                        {activeAsset.substate && (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-md font-semibold text-[11px] bg-white dark:bg-[#1C1C1C] text-[#475569] dark:text-[#CBD5E1] border border-[#EAE7DF] dark:border-[#333333]">
+                            {activeAsset.substate}
+                          </span>
+                        )}
+                      </div>
                     </div>
 
                     <div>
@@ -1413,34 +1578,83 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
           )}
         </div>
 
-        {/* Full Div: Asset Movements DataTable Card */}
+        {/* Full Div: Asset Movements / All Tagged Assets DataTable Card */}
         <div className="w-full bg-white dark:bg-[#1E1E1E] rounded-2xl border border-[#EAE7DF] dark:border-[#2C2C2C] flex flex-col justify-between shadow-2xs sm:overflow-visible overflow-hidden">
           {/* Table Toolbar Header (Sticky below cards) */}
           <div
             ref={toolbarRef}
             style={{ top: `${cardsBottomOffset}px` }}
-            className="px-3 py-1.5 sm:px-4 sm:py-2 border-b border-[#EAE7DF]/70 dark:border-[#2C2C2C] bg-[#FAF9F6]/80 dark:bg-[#232323] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 shrink-0 lg:sticky lg:z-25 rounded-t-2xl"
+            className="px-3 py-2 sm:px-4 sm:py-2 border-b border-[#EAE7DF]/70 dark:border-[#2C2C2C] bg-[#FAF9F6]/80 dark:bg-[#232323] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 shrink-0 lg:sticky lg:z-25 rounded-t-2xl"
           >
-            {/* Left: Search input */}
-            <div className="flex items-center gap-2 flex-1 max-w-sm">
-              <div className="relative w-full">
+            {/* Left: Tab Switcher + Search input */}
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 flex-1 min-w-0">
+              {/* 2-Tab Switcher */}
+              <div className="inline-flex items-center p-0.5 rounded-xl bg-[#EAE7DF]/60 dark:bg-[#181818] border border-[#EAE7DF] dark:border-[#333333] shrink-0 self-start sm:self-auto">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('movements')}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                    isMovementsTab
+                      ? 'bg-white dark:bg-[#2A2A2A] text-[#171717] dark:text-[#EDEDED] shadow-2xs'
+                      : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#171717] dark:hover:text-[#EDEDED]'
+                  }`}
+                >
+                  <ArrowUpDown className="w-3 h-3" />
+                  <span>Asset Movements</span>
+                  <span className="px-1.5 py-0.2 rounded-md text-[10px] font-extrabold bg-[#F1F5F9] dark:bg-[#1E1E1E] text-[#475569] dark:text-[#CBD5E1] tabular-nums">
+                    {pagination.totalRecords}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('all-assets')}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
+                    !isMovementsTab
+                      ? 'bg-white dark:bg-[#2A2A2A] text-[#171717] dark:text-[#EDEDED] shadow-2xs'
+                      : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#171717] dark:hover:text-[#EDEDED]'
+                  }`}
+                >
+                  <Layers className="w-3 h-3" />
+                  <span>All Tagged Assets</span>
+                  <span className="px-1.5 py-0.2 rounded-md text-[10px] font-extrabold bg-[#F1F5F9] dark:bg-[#1E1E1E] text-[#475569] dark:text-[#CBD5E1] tabular-nums">
+                    {summary?.totalTaggedAssets ?? allAssetsPagination.totalRecords}
+                  </span>
+                </button>
+              </div>
+
+              {/* Search input */}
+              <div className="relative w-full sm:max-w-xs">
                 <Search className="w-3.5 h-3.5 text-[#99958D] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
-                  placeholder="Search tag, serial, model, description, move..."
-                  value={searchQuery}
+                  placeholder={
+                    isMovementsTab
+                      ? 'Search tag, serial, model, description, move...'
+                      : 'Search tag, serial, model, state, location...'
+                  }
+                  value={isMovementsTab ? searchQuery : allAssetsSearch}
                   onChange={(e) => {
-                    setSearchQuery(e.target.value)
-                    setCurrentPage(1)
+                    if (isMovementsTab) {
+                      setSearchQuery(e.target.value)
+                      setCurrentPage(1)
+                    } else {
+                      setAllAssetsSearch(e.target.value)
+                      setAllAssetsPage(1)
+                    }
                   }}
                   className="w-full h-8 pl-8 pr-7 text-xs bg-white dark:bg-[#181818] rounded-xl border border-[#EAE7DF] dark:border-[#333333] outline-none focus:border-[#1D63ED] focus:ring-1 focus:ring-[#1D63ED]/20 text-[#171717] dark:text-[#EDEDED] placeholder-[#99958D] transition-all"
                 />
-                {searchQuery && (
+                {(isMovementsTab ? searchQuery : allAssetsSearch) && (
                   <button
                     type="button"
                     onClick={() => {
-                      setSearchQuery('')
-                      setCurrentPage(1)
+                      if (isMovementsTab) {
+                        setSearchQuery('')
+                        setCurrentPage(1)
+                      } else {
+                        setAllAssetsSearch('')
+                        setAllAssetsPage(1)
+                      }
                     }}
                     className="absolute right-2 top-1/2 -translate-y-1/2 text-[#99958D] hover:text-[#171717] dark:hover:text-white p-0.5 cursor-pointer"
                     title="Clear search"
@@ -1456,11 +1670,17 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
               <div className="flex items-center gap-1.5 text-xs text-[#666666] dark:text-[#A0A0A0]">
                 <span>Rows:</span>
                 <select
-                  value={rowsPerPage}
+                  value={activeRowsPerPage}
                   onChange={(e) => {
                     const val = e.target.value
-                    setRowsPerPage(val === 'all' ? 'all' : Number(val))
-                    setCurrentPage(1)
+                    const parsed = val === 'all' ? 'all' : Number(val)
+                    if (isMovementsTab) {
+                      setRowsPerPage(parsed)
+                      setCurrentPage(1)
+                    } else {
+                      setAllAssetsRowsPerPage(parsed)
+                      setAllAssetsPage(1)
+                    }
                   }}
                   className="h-8 px-2 text-xs bg-white dark:bg-[#181818] border border-[#EAE7DF] dark:border-[#333333] rounded-xl text-[#171717] dark:text-[#EDEDED] outline-none cursor-pointer focus:border-[#1D63ED]"
                 >
@@ -1523,86 +1743,211 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
           </div>
 
           {/* Mobile Sort Strip */}
-          <div className="md:hidden px-3 py-2 border-b border-[#EAE7DF]/60 dark:border-[#2C2C2C] bg-[#FAF9F6]/60 dark:bg-[#202020] flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none]">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#99958D] shrink-0 mr-0.5">
-              Sort:
-            </span>
-            {(
-              [
-                { key: 'movementDateTime', label: 'Time' },
-                { key: 'move', label: 'Move' },
-                { key: 'assetTag', label: 'Tag' },
-                { key: 'makeModel', label: 'Model' }
-              ] as const
-            ).map((opt) => {
-              const active = sortField === opt.key
-              return (
-                <button
-                  key={opt.key}
-                  type="button"
-                  onClick={() => handleSort(opt.key)}
-                  className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-[#171717] dark:bg-white text-white dark:text-[#171717] border-[#171717] dark:border-white'
-                      : 'bg-white dark:bg-[#181818] text-[#666666] dark:text-[#A0A0A0] border-[#EAE7DF] dark:border-[#333333]'
-                  }`}
-                >
-                  <span>{opt.label}</span>
-                  {active && <span className="text-[10px]">{sortOrder === 'asc' ? '↑' : '↓'}</span>}
-                </button>
-              )
-            })}
-          </div>
+          {isMovementsTab ? (
+            <div className="md:hidden px-3 py-2 border-b border-[#EAE7DF]/60 dark:border-[#2C2C2C] bg-[#FAF9F6]/60 dark:bg-[#202020] flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none]">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#99958D] shrink-0 mr-0.5">
+                Sort:
+              </span>
+              {(
+                [
+                  { key: 'movementDateTime', label: 'Time' },
+                  { key: 'move', label: 'Move' },
+                  { key: 'assetTag', label: 'Tag' },
+                  { key: 'makeModel', label: 'Model' }
+                ] as const
+              ).map((opt) => {
+                const active = sortField === opt.key
+                return (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => handleSort(opt.key)}
+                    className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-[#171717] dark:bg-white text-white dark:text-[#171717] border-[#171717] dark:border-white'
+                        : 'bg-white dark:bg-[#181818] text-[#666666] dark:text-[#A0A0A0] border-[#EAE7DF] dark:border-[#333333]'
+                    }`}
+                  >
+                    <span>{opt.label}</span>
+                    {active && <span className="text-[10px]">{sortOrder === 'asc' ? '↑' : '↓'}</span>}
+                  </button>
+                )
+              })}
+            </div>
+          ) : (
+            <div className="md:hidden px-3 py-2 border-b border-[#EAE7DF]/60 dark:border-[#2C2C2C] bg-[#FAF9F6]/60 dark:bg-[#202020] flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none]">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#99958D] shrink-0 mr-0.5">
+                Sort:
+              </span>
+              {(
+                [
+                  { key: 'ASSET_TAG', label: 'Tag' },
+                  { key: 'SERIAL_NO', label: 'Serial' },
+                  { key: 'MAKE_MODEL', label: 'Model' },
+                  { key: 'STATE', label: 'State' },
+                  { key: 'LOCATION', label: 'Location' }
+                ] as const
+              ).map((opt) => {
+                const active = allAssetsSortField === opt.key
+                return (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => handleAllAssetsSort(opt.key)}
+                    className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-[#171717] dark:bg-white text-white dark:text-[#171717] border-[#171717] dark:border-white'
+                        : 'bg-white dark:bg-[#181818] text-[#666666] dark:text-[#A0A0A0] border-[#EAE7DF] dark:border-[#333333]'
+                    }`}
+                  >
+                    <span>{opt.label}</span>
+                    {active && (
+                      <span className="text-[10px]">
+                        {allAssetsSortOrder === 'asc' ? '↑' : '↓'}
+                      </span>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+          )}
 
           {/* Mobile Touch Card View */}
-          <div
-            className={`md:hidden divide-y divide-[#EAE7DF]/60 dark:divide-[#2C2C2C] transition-opacity duration-200 ${
-              isLoading ? 'opacity-50' : 'opacity-100'
-            }`}
-          >
-            {movementRows.length === 0 ? (
-              <div className="py-8 px-4 text-center text-[#99958D]">
-                {isLoading ? (
-                  <div className="flex items-center justify-center gap-2 py-4">
-                    <Loader2 className="w-4 h-4 animate-spin text-[#1D63ED]" />
-                    <span className="font-medium text-xs">Loading movement records...</span>
-                  </div>
-                ) : (
-                  <>
-                    <p className="font-medium text-xs">No matching movement records found.</p>
-                    {searchQuery && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSearchQuery('')
-                          setCurrentPage(1)
-                        }}
-                        className="mt-1.5 text-xs text-[#00a8e7] hover:underline cursor-pointer"
-                      >
-                        Clear search query
-                      </button>
-                    )}
-                  </>
-                )}
-              </div>
-            ) : (
-              movementRows.map((item, idx) => {
-                const { dateStr, timeStr } = formatMovementDateTime(item.movementDateTime)
-                const isTopRow = idx === 0
-                const itemMove = normalizeMove(item.move) || 'IN'
-                const isMoveOut = itemMove === 'OUT'
-                const rowKey = item.rfidEpc || item.assetTag || String(item.assetId)
+          {isMovementsTab ? (
+            <div
+              className={`md:hidden divide-y divide-[#EAE7DF]/60 dark:divide-[#2C2C2C] transition-opacity duration-200 ${
+                isLoading ? 'opacity-50' : 'opacity-100'
+              }`}
+            >
+              {movementRows.length === 0 ? (
+                <div className="py-8 px-4 text-center text-[#99958D]">
+                  {isLoading ? (
+                    <div className="flex items-center justify-center gap-2 py-4">
+                      <Loader2 className="w-4 h-4 animate-spin text-[#1D63ED]" />
+                      <span className="font-medium text-xs">Loading movement records...</span>
+                    </div>
+                  ) : (
+                    <>
+                      <p className="font-medium text-xs">No matching movement records found.</p>
+                      {searchQuery && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSearchQuery('')
+                            setCurrentPage(1)
+                          }}
+                          className="mt-1.5 text-xs text-[#00a8e7] hover:underline cursor-pointer"
+                        >
+                          Clear search query
+                        </button>
+                      )}
+                    </>
+                  )}
+                </div>
+              ) : (
+                movementRows.map((item, idx) => {
+                  const { dateStr, timeStr } = formatMovementDateTime(item.movementDateTime)
+                  const isTopRow = idx === 0
+                  const itemMove = normalizeMove(item.move) || 'IN'
+                  const isMoveOut = itemMove === 'OUT'
+                  const rowKey = item.rfidEpc || item.assetTag || String(item.assetId)
 
-                return (
+                  return (
+                    <div
+                      key={`mobile-${rowKey}`}
+                      onClick={() => handleOpenAssetDetail(item.assetId)}
+                      className={`p-3 transition-colors cursor-pointer ${
+                        isTopRow
+                          ? isMoveOut
+                            ? 'bg-[#FEF2F2] dark:bg-[#451A1A]/30 border-l-4 border-l-[#DC2626]'
+                            : 'bg-[#ECFDF5] dark:bg-[#064E3B]/25 border-l-4 border-l-[#059669]'
+                          : 'bg-white dark:bg-[#1E1E1E] hover:bg-[#FAF9F6] dark:hover:bg-[#252525]'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-[#1D63ED] dark:text-[#60A5FA] tabular-nums truncate">
+                            {item.assetTag}
+                          </div>
+                          <div className="text-xs font-semibold text-[#171717] dark:text-[#EDEDED] truncate mt-0.5">
+                            {item.makeModel}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            handleRowMoveToggle(item)
+                          }}
+                          className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10.5px] font-bold tracking-wider cursor-pointer active:scale-95 ${
+                            isMoveOut
+                              ? 'bg-[#FEE2E2] dark:bg-[#7F1D1D] text-[#DC2626] dark:text-[#FCA5A5] border border-[#FECACA] dark:border-[#991B1B]/50'
+                              : 'bg-[#D1FAE5] dark:bg-[#065F46] text-[#059669] dark:text-[#6EE7B7] border border-[#A7F3D0] dark:border-[#047857]/50'
+                          }`}
+                        >
+                          {isMoveOut ? (
+                            <ArrowUpRight className="w-3 h-3 stroke-[2.5]" />
+                          ) : (
+                            <ArrowDownLeft className="w-3 h-3 stroke-[2.5]" />
+                          )}
+                          <span>{itemMove}</span>
+                        </button>
+                      </div>
+
+                      {(item.assetDescription || item.subAssetType || item.assetType) && (
+                        <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] truncate mt-1">
+                          {item.assetDescription || item.subAssetType || item.assetType}
+                        </p>
+                      )}
+
+                      <div className="mt-2 pt-1.5 border-t border-[#EAE7DF]/50 dark:border-[#2C2C2C]/60 flex items-center justify-between gap-2 text-[10.5px] text-[#64748B] dark:text-[#94A3B8]">
+                        <span className="font-mono truncate">S/N: {item.serialNumber || '-'}</span>
+                        <span className="tabular-nums shrink-0 font-medium">
+                          {dateStr} • {timeStr}
+                        </span>
+                      </div>
+                    </div>
+                  )
+                })
+              )}
+            </div>
+          ) : (
+            <div
+              className={`md:hidden divide-y divide-[#EAE7DF]/60 dark:divide-[#2C2C2C] transition-opacity duration-200 ${
+                isLoadingAllAssets ? 'opacity-50' : 'opacity-100'
+              }`}
+            >
+              {allAssetsRows.length === 0 ? (
+                <div className="py-8 px-4 text-center text-[#99958D]">
+                  {isLoadingAllAssets ? (
+                    <div className="flex items-center justify-center gap-2 py-4">
+                      <Loader2 className="w-4 h-4 animate-spin text-[#1D63ED]" />
+                      <span className="font-medium text-xs">Loading tagged assets...</span>
+                    </div>
+                  ) : (
+                    <>
+                      <p className="font-medium text-xs">No matching tagged assets found.</p>
+                      {allAssetsSearch && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAllAssetsSearch('')
+                            setAllAssetsPage(1)
+                          }}
+                          className="mt-1.5 text-xs text-[#00a8e7] hover:underline cursor-pointer"
+                        >
+                          Clear search query
+                        </button>
+                      )}
+                    </>
+                  )}
+                </div>
+              ) : (
+                allAssetsRows.map((item) => (
                   <div
-                    key={`mobile-${rowKey}`}
-                    className={`p-3 transition-colors ${
-                      isTopRow
-                        ? isMoveOut
-                          ? 'bg-[#FEF2F2] dark:bg-[#451A1A]/30 border-l-4 border-l-[#DC2626]'
-                          : 'bg-[#ECFDF5] dark:bg-[#064E3B]/25 border-l-4 border-l-[#059669]'
-                        : 'bg-white dark:bg-[#1E1E1E]'
-                    }`}
+                    key={`mobile-all-${item.assetId}-${item.assetTag}`}
+                    onClick={() => handleOpenAssetDetail(item.assetId)}
+                    className="p-3 bg-white dark:bg-[#1E1E1E] hover:bg-[#FAF9F6] dark:hover:bg-[#252525] transition-colors cursor-pointer"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
@@ -1610,25 +1955,23 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                           {item.assetTag}
                         </div>
                         <div className="text-xs font-semibold text-[#171717] dark:text-[#EDEDED] truncate mt-0.5">
-                          {item.makeModel}
+                          {item.makeModel || item.assetDescription || '-'}
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => handleRowMoveToggle(item)}
-                        className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10.5px] font-bold tracking-wider cursor-pointer active:scale-95 ${
-                          isMoveOut
-                            ? 'bg-[#FEE2E2] dark:bg-[#7F1D1D] text-[#DC2626] dark:text-[#FCA5A5] border border-[#FECACA] dark:border-[#991B1B]/50'
-                            : 'bg-[#D1FAE5] dark:bg-[#065F46] text-[#059669] dark:text-[#6EE7B7] border border-[#A7F3D0] dark:border-[#047857]/50'
-                        }`}
-                      >
-                        {isMoveOut ? (
-                          <ArrowUpRight className="w-3 h-3 stroke-[2.5]" />
-                        ) : (
-                          <ArrowDownLeft className="w-3 h-3 stroke-[2.5]" />
+                      <div className="flex flex-col items-end gap-1 shrink-0">
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-md font-bold text-[10px] ${getAssetStateBadge(
+                            item.assetState
+                          )}`}
+                        >
+                          {item.assetState || 'InStock'}
+                        </span>
+                        {item.substate && (
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9.5px] font-semibold bg-[#F8FAFC] dark:bg-[#252525] text-[#475569] dark:text-[#CBD5E1] border border-[#EAE7DF] dark:border-[#333333]">
+                            {item.substate}
+                          </span>
                         )}
-                        <span>{itemMove}</span>
-                      </button>
+                      </div>
                     </div>
 
                     {(item.assetDescription || item.subAssetType || item.assetType) && (
@@ -1639,18 +1982,20 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
 
                     <div className="mt-2 pt-1.5 border-t border-[#EAE7DF]/50 dark:border-[#2C2C2C]/60 flex items-center justify-between gap-2 text-[10.5px] text-[#64748B] dark:text-[#94A3B8]">
                       <span className="font-mono truncate">S/N: {item.serialNumber || '-'}</span>
-                      <span className="tabular-nums shrink-0 font-medium">
-                        {dateStr} • {timeStr}
+                      <span className="truncate font-medium inline-flex items-center gap-1">
+                        <MapPin className="w-3 h-3 text-[#99958D] shrink-0" />
+                        {item.assetLocation || item.assignedTo || '-'}
                       </span>
                     </div>
                   </div>
-                )
-              })
-            )}
-          </div>
+                ))
+              )}
+            </div>
+          )}
 
           {/* Desktop Table Container */}
-          <div className="hidden md:block w-full overflow-x-auto lg:overflow-visible [scrollbar-width:thin]">
+          {isMovementsTab ? (
+            <div className="hidden md:block w-full overflow-x-auto lg:overflow-visible [scrollbar-width:thin]">
             <table className="w-full min-w-[780px] lg:min-w-full table-fixed text-left border-collapse select-none text-xs">
               <thead
                 style={{ top: `${cardsBottomOffset + toolbarHeight}px` }}
@@ -1823,7 +2168,9 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                         key={rowKey}
                         data-row-key={rowKey}
                         data-row-index={idx}
-                        className={`group transition-colors border-b ${rowBorderClass} ${
+                        onClick={() => handleOpenAssetDetail(item.assetId)}
+                        title="Click to view full asset details"
+                        className={`group transition-colors border-b cursor-pointer ${rowBorderClass} ${
                           promotionClass || rowBgClass
                         }`}
                       >
@@ -1877,7 +2224,10 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                         <td className="py-1 px-2.5 text-center whitespace-nowrap">
                           <button
                             type="button"
-                            onClick={() => handleRowMoveToggle(item)}
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              handleRowMoveToggle(item)
+                            }}
                             title="Click to toggle IN/OUT status and slide row to top"
                             className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wider cursor-pointer transition-all hover:scale-105 active:scale-95 shadow-2xs ${
                               isMoveOut
@@ -1900,39 +2250,248 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
               </tbody>
             </table>
           </div>
+          ) : (
+            <div className="hidden md:block w-full overflow-x-auto lg:overflow-visible [scrollbar-width:thin]">
+              <table className="w-full min-w-[820px] lg:min-w-full table-fixed text-left border-collapse select-none text-xs">
+                <thead
+                  style={{ top: `${cardsBottomOffset + toolbarHeight}px` }}
+                  className="lg:sticky lg:z-20 border-b border-[#EAE7DF] dark:border-[#2C2C2C] shadow-2xs"
+                >
+                  <tr className="bg-[#F4F7FB] dark:bg-[#252830]">
+                    <th
+                      onClick={() => handleAllAssetsSort('ASSET_TAG')}
+                      className="py-1.5 px-2.5 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[15%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
+                    >
+                      <div className="flex items-center gap-1">
+                        <span>Asset Tag</span>
+                        {allAssetsSortField !== 'ASSET_TAG' ? (
+                          <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
+                        ) : allAssetsSortOrder === 'asc' ? (
+                          <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
+                        ) : (
+                          <ArrowDown className="w-3.5 h-3.5 text-[#DC2626] dark:text-[#F87171] shrink-0" />
+                        )}
+                      </div>
+                    </th>
+                    <th
+                      onClick={() => handleAllAssetsSort('SERIAL_NO')}
+                      className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[16%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
+                    >
+                      <div className="flex items-center gap-1">
+                        <span>Serial No</span>
+                        {allAssetsSortField !== 'SERIAL_NO' ? (
+                          <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
+                        ) : allAssetsSortOrder === 'asc' ? (
+                          <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
+                        ) : (
+                          <ArrowDown className="w-3.5 h-3.5 text-[#DC2626] dark:text-[#F87171] shrink-0" />
+                        )}
+                      </div>
+                    </th>
+                    <th
+                      onClick={() => handleAllAssetsSort('MAKE_MODEL')}
+                      className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[21%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
+                    >
+                      <div className="flex items-center gap-1">
+                        <span>Make / Model</span>
+                        {allAssetsSortField !== 'MAKE_MODEL' ? (
+                          <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
+                        ) : allAssetsSortOrder === 'asc' ? (
+                          <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
+                        ) : (
+                          <ArrowDown className="w-3.5 h-3.5 text-[#DC2626] dark:text-[#F87171] shrink-0" />
+                        )}
+                      </div>
+                    </th>
+                    <th
+                      onClick={() => handleAllAssetsSort('STATE')}
+                      className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[18%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
+                    >
+                      <div className="flex items-center gap-1">
+                        <span>State &amp; Substate</span>
+                        {allAssetsSortField !== 'STATE' ? (
+                          <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
+                        ) : allAssetsSortOrder === 'asc' ? (
+                          <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
+                        ) : (
+                          <ArrowDown className="w-3.5 h-3.5 text-[#DC2626] dark:text-[#F87171] shrink-0" />
+                        )}
+                      </div>
+                    </th>
+                    <th
+                      onClick={() => handleAllAssetsSort('LOCATION')}
+                      className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[16%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
+                    >
+                      <div className="flex items-center gap-1">
+                        <span>Location</span>
+                        {allAssetsSortField !== 'LOCATION' ? (
+                          <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
+                        ) : allAssetsSortOrder === 'asc' ? (
+                          <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
+                        ) : (
+                          <ArrowDown className="w-3.5 h-3.5 text-[#DC2626] dark:text-[#F87171] shrink-0" />
+                        )}
+                      </div>
+                    </th>
+                    <th className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[14%] bg-[#F4F7FB] dark:bg-[#252830]">
+                      <span>Assigned To</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody
+                  className={`divide-y divide-[#EAE7DF]/60 dark:divide-[#2C2C2C] transition-opacity duration-200 ${
+                    isLoadingAllAssets ? 'opacity-50' : 'opacity-100'
+                  }`}
+                >
+                  {allAssetsRows.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-8 text-center text-[#99958D]">
+                        {isLoadingAllAssets ? (
+                          <div className="flex items-center justify-center gap-2 py-4">
+                            <Loader2 className="w-4 h-4 animate-spin text-[#1D63ED]" />
+                            <span className="font-medium text-xs">
+                              Loading tagged assets...
+                            </span>
+                          </div>
+                        ) : (
+                          <>
+                            <p className="font-medium text-xs">
+                              No matching tagged assets found.
+                            </p>
+                            {allAssetsSearch && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setAllAssetsSearch('')
+                                  setAllAssetsPage(1)
+                                }}
+                                className="mt-1.5 text-xs text-[#00a8e7] hover:underline cursor-pointer"
+                              >
+                                Clear search query
+                              </button>
+                            )}
+                          </>
+                        )}
+                      </td>
+                    </tr>
+                  ) : (
+                    allAssetsRows.map((item, idx) => (
+                      <tr
+                        key={`all-${item.assetId}-${item.assetTag}`}
+                        onClick={() => handleOpenAssetDetail(item.assetId)}
+                        title="Click to view full asset details"
+                        className={`group transition-colors border-b border-[#EAE7DF]/40 dark:border-[#2C2C2C]/40 cursor-pointer ${
+                          idx % 2 === 0
+                            ? 'bg-white dark:bg-[#1E1E1E] hover:bg-[#F3F0E6] dark:hover:bg-[#252525]'
+                            : 'bg-[#F9F8F5] dark:bg-[#181818] hover:bg-[#F3F0E6] dark:hover:bg-[#252525]'
+                        }`}
+                      >
+                        {/* Asset Tag */}
+                        <td className="py-1.5 px-2.5 font-bold text-[#1D63ED] dark:text-[#60A5FA] tabular-nums text-xs whitespace-nowrap">
+                          {item.assetTag}
+                        </td>
 
-          {/* Column Totals Bar (Green for IN, Red for OUT) */}
-          <div className="px-3 py-1 border-t border-[#EAE7DF]/70 dark:border-[#2C2C2C] bg-[#FAF9F6]/80 dark:bg-[#232323] flex items-center justify-between text-xs shrink-0">
-            {/* Left: Total IN (Green) */}
-            <div className="flex items-center gap-1.5">
-              <div className="w-5 h-5 rounded-md bg-[#ECFDF5] dark:bg-[#064E3B]/40 flex items-center justify-center text-[#059669] dark:text-[#34D399] shrink-0">
-                <ArrowDownLeft className="w-3.5 h-3.5 stroke-[2.5]" />
+                        {/* Serial No */}
+                        <td className="py-1.5 px-2 font-medium text-[#171717] dark:text-[#EDEDED] text-xs whitespace-nowrap">
+                          <div className="truncate" title={item.serialNumber}>
+                            {item.serialNumber || '-'}
+                          </div>
+                        </td>
+
+                        {/* Make / Model */}
+                        <td className="py-1.5 px-2 text-xs">
+                          <div
+                            className="font-medium text-[#171717] dark:text-[#EDEDED] truncate"
+                            title={item.makeModel}
+                          >
+                            {item.makeModel || '-'}
+                          </div>
+                          {(item.assetDescription || item.subAssetType || item.assetType) && (
+                            <div
+                              className="text-[10px] text-[#64748B] dark:text-[#94A3B8] truncate"
+                              title={item.assetDescription || item.subAssetType || item.assetType}
+                            >
+                              {item.assetDescription || item.subAssetType || item.assetType}
+                            </div>
+                          )}
+                        </td>
+
+                        {/* State & Substate */}
+                        <td className="py-1.5 px-2 text-xs">
+                          <div className="flex items-center gap-1 flex-wrap">
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded-md font-bold text-[10px] ${getAssetStateBadge(
+                                item.assetState
+                              )}`}
+                            >
+                              {item.assetState || 'InStock'}
+                            </span>
+                            {item.substate && (
+                              <span
+                                className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-white dark:bg-[#252525] text-[#475569] dark:text-[#CBD5E1] border border-[#EAE7DF] dark:border-[#333333] truncate max-w-[110px]"
+                                title={item.substate}
+                              >
+                                {item.substate}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+
+                        {/* Location */}
+                        <td className="py-1.5 px-2 text-xs text-[#475569] dark:text-[#94A3B8] font-medium">
+                          <div className="truncate" title={item.assetLocation}>
+                            {item.assetLocation || '-'}
+                          </div>
+                        </td>
+
+                        {/* Assigned To */}
+                        <td className="py-1.5 px-2 text-xs text-[#475569] dark:text-[#94A3B8] font-medium">
+                          <div className="truncate" title={item.assignedTo}>
+                            {item.assignedTo || '-'}
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {/* Column Totals Bar (Green for IN, Red for OUT) - Movements Tab Only */}
+          {isMovementsTab && (
+            <div className="px-3 py-1 border-t border-[#EAE7DF]/70 dark:border-[#2C2C2C] bg-[#FAF9F6]/80 dark:bg-[#232323] flex items-center justify-between text-xs shrink-0">
+              {/* Left: Total IN (Green) */}
+              <div className="flex items-center gap-1.5">
+                <div className="w-5 h-5 rounded-md bg-[#ECFDF5] dark:bg-[#064E3B]/40 flex items-center justify-center text-[#059669] dark:text-[#34D399] shrink-0">
+                  <ArrowDownLeft className="w-3.5 h-3.5 stroke-[2.5]" />
+                </div>
+                <div className="flex items-baseline gap-1">
+                  <span className="text-[10px] font-bold text-[#64748B] dark:text-[#94A3B8] uppercase tracking-wider">
+                    Total IN:
+                  </span>
+                  <span className="text-xs sm:text-sm font-extrabold text-[#059669] dark:text-[#34D399] tabular-nums">
+                    {movementTotals.inCount}
+                  </span>
+                </div>
               </div>
-              <div className="flex items-baseline gap-1">
-                <span className="text-[10px] font-bold text-[#64748B] dark:text-[#94A3B8] uppercase tracking-wider">
-                  Total IN:
-                </span>
-                <span className="text-xs sm:text-sm font-extrabold text-[#059669] dark:text-[#34D399] tabular-nums">
-                  {movementTotals.inCount}
-                </span>
+
+              {/* Right: Total OUT (Red) */}
+              <div className="flex items-center gap-1.5">
+                <div className="flex items-baseline gap-1">
+                  <span className="text-[10px] font-bold text-[#64748B] dark:text-[#94A3B8] uppercase tracking-wider">
+                    Total OUT:
+                  </span>
+                  <span className="text-xs sm:text-sm font-extrabold text-[#DC2626] dark:text-[#F87171] tabular-nums">
+                    {movementTotals.outCount}
+                  </span>
+                </div>
+                <div className="w-5 h-5 rounded-md bg-[#FEF2F2] dark:bg-[#451A1A] flex items-center justify-center text-[#DC2626] dark:text-[#F87171] shrink-0">
+                  <ArrowUpRight className="w-3.5 h-3.5 stroke-[2.5]" />
+                </div>
               </div>
             </div>
-
-            {/* Right: Total OUT (Red) */}
-            <div className="flex items-center gap-1.5">
-              <div className="flex items-baseline gap-1">
-                <span className="text-[10px] font-bold text-[#64748B] dark:text-[#94A3B8] uppercase tracking-wider">
-                  Total OUT:
-                </span>
-                <span className="text-xs sm:text-sm font-extrabold text-[#DC2626] dark:text-[#F87171] tabular-nums">
-                  {movementTotals.outCount}
-                </span>
-              </div>
-              <div className="w-5 h-5 rounded-md bg-[#FEF2F2] dark:bg-[#451A1A] flex items-center justify-center text-[#DC2626] dark:text-[#F87171] shrink-0">
-                <ArrowUpRight className="w-3.5 h-3.5 stroke-[2.5]" />
-              </div>
-            </div>
-          </div>
+          )}
 
           {/* Table Pagination Footer with Numbered Pages (1, 2, 3...) */}
           <div className="px-3 py-2 border-t border-[#EAE7DF]/70 dark:border-[#2C2C2C] bg-[#FAF9F6]/80 dark:bg-[#232323] flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] sm:text-xs text-[#666666] dark:text-[#A0A0A0] shrink-0">
@@ -1956,11 +2515,11 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
 
             <div className="flex items-center gap-1">
               {/* Previous Button */}
-              <TooltipTop content="Previous page" disabled={currentPage === 1 || isAll}>
+              <TooltipTop content="Previous page" disabled={activePage === 1 || isAll}>
                 <button
                   type="button"
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  disabled={currentPage === 1 || isAll}
+                  onClick={() => setActivePage((p) => Math.max(1, p - 1))}
+                  disabled={activePage === 1 || isAll}
                   className="w-6 h-6 flex items-center justify-center rounded-lg border border-[#EAE7DF] dark:border-[#333333] bg-white dark:bg-[#181818] text-[#171717] dark:text-[#EDEDED] hover:bg-[#171717] hover:text-white dark:hover:bg-white dark:hover:text-[#171717] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
@@ -1981,13 +2540,13 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                 }
 
                 const pageNum = Number(page)
-                const isActive = pageNum === currentPage
+                const isActive = pageNum === activePage
 
                 return (
                   <button
                     key={`page-${pageNum}`}
                     type="button"
-                    onClick={() => !isAll && setCurrentPage(pageNum)}
+                    onClick={() => !isAll && setActivePage(pageNum)}
                     disabled={isAll}
                     className={`min-w-6 h-6 px-1.5 flex items-center justify-center rounded-lg text-xs font-semibold select-none transition-colors cursor-pointer ${
                       isActive
@@ -2001,13 +2560,13 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
               })}
 
               {/* Next Button */}
-              <TooltipTop content="Next page" disabled={currentPage >= totalPages || isAll}>
+              <TooltipTop content="Next page" disabled={activePage >= totalPages || isAll}>
                 <button
                   type="button"
                   onClick={() =>
-                    setCurrentPage((p) => Math.min(totalPages, p + 1))
+                    setActivePage((p) => Math.min(totalPages, p + 1))
                   }
-                  disabled={currentPage >= totalPages || isAll}
+                  disabled={activePage >= totalPages || isAll}
                   className="w-6 h-6 flex items-center justify-center rounded-lg border border-[#EAE7DF] dark:border-[#333333] bg-white dark:bg-[#181818] text-[#171717] dark:text-[#EDEDED] hover:bg-[#171717] hover:text-white dark:hover:bg-white dark:hover:text-[#171717] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
                 >
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -2017,6 +2576,16 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Asset 360° Detail Modal */}
+      <AssetDetailModal
+        isOpen={isDetailOpen}
+        isLoading={isDetailLoading}
+        error={detailError}
+        asset={selectedAssetDetail}
+        onClose={() => setIsDetailOpen(false)}
+        getAssetStateBadge={getAssetStateBadge}
+      />
     </div>
   )
 }
