@@ -22,7 +22,8 @@ import {
   Radio,
   X,
   Layers,
-  MapPin
+  MapPin,
+  Columns3
 } from 'lucide-react'
 import StoreFilter, { type StoreItem } from './StoreFilter'
 import TickerNumber from './TickerNumber'
@@ -958,6 +959,36 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
     return pages
   }
 
+const MOVEMENT_TABLE_COLUMNS = [
+  { key: 'assetTag', label: 'Asset Tag', exportCols: ['Asset Tag'], defaultVisible: true },
+  { key: 'serialNumber', label: 'Serial No', exportCols: ['Serial No'], defaultVisible: true },
+  { key: 'makeModel', label: 'Make / Model', exportCols: ['Make / Model'], defaultVisible: true },
+  { key: 'assetDescription', label: 'Asset Description', exportCols: ['Asset Description'], defaultVisible: true },
+  { key: 'stateSubstate', label: 'State & Substate', exportCols: ['State', 'Substate'], defaultVisible: true },
+  { key: 'move', label: 'Move', exportCols: ['Move'], defaultVisible: true },
+  { key: 'movementDateTime', label: 'Date-Time', exportCols: ['Date Time'], defaultVisible: true },
+  { key: 'rfidEpc', label: 'RFID EPC', exportCols: ['RFID EPC'], defaultVisible: false },
+  { key: 'assetType', label: 'Asset Type', exportCols: [], defaultVisible: false },
+  { key: 'subAssetType', label: 'Sub Asset Type', exportCols: [], defaultVisible: false }
+] as const
+
+const ALL_ASSET_TABLE_COLUMNS = [
+  { key: 'assetTag', label: 'Asset Tag', exportCols: ['Asset Tag'], defaultVisible: true },
+  { key: 'serialNumber', label: 'Serial No', exportCols: ['Serial No'], defaultVisible: true },
+  { key: 'makeModel', label: 'Make / Model', exportCols: ['Make / Model'], defaultVisible: true },
+  { key: 'stateSubstate', label: 'State & Substate', exportCols: ['State', 'Substate'], defaultVisible: true },
+  { key: 'assetLocation', label: 'Location', exportCols: ['Location'], defaultVisible: true },
+  { key: 'assignedTo', label: 'Assigned To', exportCols: ['Assigned To'], defaultVisible: false },
+  { key: 'assetDescription', label: 'Asset Description', exportCols: ['Asset Description'], defaultVisible: false },
+  { key: 'assetType', label: 'Asset Type', exportCols: ['Asset Type'], defaultVisible: false },
+  { key: 'subAssetType', label: 'Sub Asset Type', exportCols: ['Sub Asset Type'], defaultVisible: false },
+  { key: 'assetRegion', label: 'Region', exportCols: ['Region'], defaultVisible: false },
+  { key: 'stockroomName', label: 'Stockroom', exportCols: ['Stockroom'], defaultVisible: false },
+  { key: 'rfidEpc', label: 'RFID EPC', exportCols: ['RFID EPC'], defaultVisible: false },
+  { key: 'taggedDate', label: 'Tagged Date', exportCols: ['Tagged Date'], defaultVisible: false },
+  { key: 'serviceRequest', label: 'Service Request', exportCols: [], defaultVisible: false }
+] as const
+
   // Export to Excel (.xlsx) via backend API (status=2)
   const [isExportingExcel, setIsExportingExcel] = useState(false)
   const [exportProgress, setExportProgress] = useState(0)
@@ -975,6 +1006,76 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
     substates: string[]
   }>({ states: [], substates: [] })
   const exportFiltersRef = useRef<HTMLDivElement | null>(null)
+
+  // Visible Table Columns (Point 4) & Synced Export Columns (Point 5)
+  const [visibleMovementCols, setVisibleMovementCols] = useState<string[]>(() =>
+    MOVEMENT_TABLE_COLUMNS.filter((c) => c.defaultVisible).map((c) => c.key)
+  )
+  const [visibleAllAssetCols, setVisibleAllAssetCols] = useState<string[]>(() =>
+    ALL_ASSET_TABLE_COLUMNS.filter((c) => c.defaultVisible).map((c) => c.key)
+  )
+  const [isFieldPickerOpen, setIsFieldPickerOpen] = useState(false)
+  const fieldPickerRef = useRef<HTMLDivElement | null>(null)
+
+  const activeTabColumnDefs = isMovementsTab ? MOVEMENT_TABLE_COLUMNS : ALL_ASSET_TABLE_COLUMNS
+  const activeVisibleCols = isMovementsTab ? visibleMovementCols : visibleAllAssetCols
+
+  const availableExportColumns = useMemo(
+    () => activeTabColumnDefs.flatMap((c) => [...c.exportCols]),
+    [activeTabColumnDefs]
+  )
+
+  const visibleExportColumns = useMemo(
+    () =>
+      activeTabColumnDefs
+        .filter((c) => activeVisibleCols.includes(c.key))
+        .flatMap((c) => [...c.exportCols]),
+    [activeTabColumnDefs, activeVisibleCols]
+  )
+
+  const [selectedExportColumns, setSelectedExportColumns] = useState<string[]>(visibleExportColumns)
+
+  useEffect(() => {
+    setSelectedExportColumns(visibleExportColumns)
+  }, [visibleExportColumns, isExportFiltersOpen])
+
+  useEffect(() => {
+    if (!isFieldPickerOpen) return
+    const handleOutside = (e: MouseEvent) => {
+      if (fieldPickerRef.current && !fieldPickerRef.current.contains(e.target as Node)) {
+        setIsFieldPickerOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleOutside)
+    return () => document.removeEventListener('mousedown', handleOutside)
+  }, [isFieldPickerOpen])
+
+  const toggleVisibleCol = (key: string) => {
+    const setter = isMovementsTab ? setVisibleMovementCols : setVisibleAllAssetCols
+    setter((prev) => {
+      if (prev.includes(key)) {
+        return prev.length > 1 ? prev.filter((k) => k !== key) : prev
+      }
+      return [...prev, key]
+    })
+  }
+
+  const resetVisibleCols = () => {
+    if (isMovementsTab) {
+      setVisibleMovementCols(MOVEMENT_TABLE_COLUMNS.filter((c) => c.defaultVisible).map((c) => c.key))
+    } else {
+      setVisibleAllAssetCols(ALL_ASSET_TABLE_COLUMNS.filter((c) => c.defaultVisible).map((c) => c.key))
+    }
+  }
+
+  const toggleExportColumn = (col: string) => {
+    setSelectedExportColumns((prev) => {
+      if (prev.includes(col)) {
+        return prev.length > 1 ? prev.filter((c) => c !== col) : prev
+      }
+      return [...prev, col]
+    })
+  }
 
   const activeExportFilterCount =
     (isMovementsTab && exportMoveFilter ? 1 : 0) +
@@ -1038,7 +1139,8 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
           assetState: exportStateFilter || undefined,
           substate: exportSubstateFilter || undefined,
           sortBy: isMovementsTab ? getSortByParam(sortField) : allAssetsSortField,
-          sortDesc: (isMovementsTab ? sortOrder : allAssetsSortOrder) === 'desc'
+          sortDesc: (isMovementsTab ? sortOrder : allAssetsSortOrder) === 'desc',
+          columns: selectedExportColumns
         }
       )
       showNotification(
@@ -1714,6 +1816,72 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                 </select>
               </div>
 
+              {/* Fields / Column Chooser (Point 4) */}
+              <div className="relative" ref={fieldPickerRef}>
+                <TooltipBottom content="Add or hide table fields">
+                  <button
+                    type="button"
+                    onClick={() => setIsFieldPickerOpen((prev) => !prev)}
+                    className={`flex items-center gap-1.5 h-8 px-2.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer select-none ${
+                      isFieldPickerOpen
+                        ? 'bg-[#F0F6FF] dark:bg-[#132238] border-[#1D63ED]/40 text-[#1D63ED] dark:text-[#60A5FA]'
+                        : 'bg-white dark:bg-[#181818] border-[#EAE7DF] dark:border-[#333333] text-[#475569] dark:text-[#CBD5E1] hover:border-[#1D63ED]/40'
+                    }`}
+                  >
+                    <Columns3 className="w-3.5 h-3.5 shrink-0" />
+                    <span className="hidden sm:inline">Fields</span>
+                    <span className="inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-[#F1F5F9] dark:bg-[#2A2A2A] text-[#475569] dark:text-[#CBD5E1] text-[10px] font-bold tabular-nums">
+                      {activeVisibleCols.length}
+                    </span>
+                  </button>
+                </TooltipBottom>
+
+                {isFieldPickerOpen && (
+                  <div className="absolute right-0 mt-2 w-60 bg-white dark:bg-[#1E1E1E] border border-[#EAE7DF] dark:border-[#333333] rounded-2xl shadow-xl p-3 z-50">
+                    <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#EAE7DF]/70 dark:border-[#2C2C2C]">
+                      <span className="text-xs font-bold text-[#171717] dark:text-[#EDEDED]">
+                        Visible Fields
+                      </span>
+                      <button
+                        type="button"
+                        onClick={resetVisibleCols}
+                        className="text-[11px] font-semibold text-[#1D63ED] dark:text-[#60A5FA] hover:underline cursor-pointer"
+                      >
+                        Reset
+                      </button>
+                    </div>
+                    <div className="max-h-60 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden space-y-1">
+                      {activeTabColumnDefs.map((col) => {
+                        const checked = activeVisibleCols.includes(col.key)
+                        return (
+                          <label
+                            key={col.key}
+                            className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-[#FAF9F6] dark:hover:bg-[#252525] cursor-pointer text-xs text-[#171717] dark:text-[#EDEDED] select-none"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleVisibleCol(col.key)}
+                              className="sr-only"
+                            />
+                            <span
+                              className={`w-4 h-4 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
+                                checked
+                                  ? 'bg-[#1D63ED] border-[#1D63ED] text-white'
+                                  : 'bg-white dark:bg-[#232323] border-[#CBD5E1] dark:border-[#444444]'
+                              }`}
+                            >
+                              {checked && <Check className="w-3 h-3 stroke-[3]" />}
+                            </span>
+                            <span className="truncate font-medium">{col.label}</span>
+                          </label>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+
               {/* Export to Excel Button + Filters Popover */}
               <div className="relative" ref={exportFiltersRef}>
                 <TooltipBottom
@@ -2041,106 +2209,151 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
 
           {/* Desktop Table Container */}
           {isMovementsTab ? (
-            <div className="hidden md:block w-full overflow-x-auto lg:overflow-visible [scrollbar-width:thin]">
-            <table className="w-full min-w-[780px] lg:min-w-full table-fixed text-left border-collapse select-none text-xs">
+            <div
+              className={`hidden md:block w-full overflow-x-auto [scrollbar-width:thin] ${
+                visibleMovementCols.length <= 7 ? 'lg:overflow-visible' : ''
+              }`}
+            >
+            <table
+              className={`text-left border-collapse select-none text-xs ${
+                visibleMovementCols.length > 7
+                  ? 'w-auto min-w-full table-auto whitespace-nowrap'
+                  : 'w-full min-w-[780px] lg:min-w-full table-fixed'
+              }`}
+            >
               <thead
-                style={{ top: `${cardsBottomOffset + toolbarHeight}px` }}
-                className="lg:sticky lg:z-20 border-b border-[#EAE7DF] dark:border-[#2C2C2C] shadow-2xs"
+                style={
+                  visibleMovementCols.length <= 7
+                    ? { top: `${cardsBottomOffset + toolbarHeight}px` }
+                    : undefined
+                }
+                className={`border-b border-[#EAE7DF] dark:border-[#2C2C2C] shadow-2xs ${
+                  visibleMovementCols.length <= 7 ? 'lg:sticky lg:z-20' : ''
+                }`}
               >
                 <tr className="bg-[#F4F7FB] dark:bg-[#252830]">
-                  <th
-                    onClick={() => handleSort('assetTag')}
-                    className="py-1.5 px-2.5 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[14%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
-                  >
-                    <div className="flex items-center gap-1">
-                      <span>Asset Tag</span>
-                      {sortField !== 'assetTag' ? (
-                        <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
-                      ) : sortOrder === 'asc' ? (
-                        <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
-                      ) : (
-                        <ArrowDown className="w-3.5 h-3.5 text-[#DC2626] dark:text-[#F87171] shrink-0" />
-                      )}
-                    </div>
-                  </th>
-                  <th
-                    onClick={() => handleSort('serialNumber')}
-                    className="py-1.5 px-2.5 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[12%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
-                  >
-                    <div className="flex items-center gap-1">
-                      <span>Serial No</span>
-                      {sortField !== 'serialNumber' ? (
-                        <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
-                      ) : sortOrder === 'asc' ? (
-                        <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
-                      ) : (
-                        <ArrowDown className="w-3.5 h-3.5 text-[#DC2626] dark:text-[#F87171] shrink-0" />
-                      )}
-                    </div>
-                  </th>
-                  <th
-                    onClick={() => handleSort('makeModel')}
-                    className="py-1.5 px-2.5 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[16%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
-                  >
-                    <div className="flex items-center gap-1">
-                      <span>Make / Model</span>
-                      {sortField !== 'makeModel' ? (
-                        <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
-                      ) : sortOrder === 'asc' ? (
-                        <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
-                      ) : (
-                        <ArrowDown className="w-3.5 h-3.5 text-[#DC2626] dark:text-[#F87171] shrink-0" />
-                      )}
-                    </div>
-                  </th>
-                  <th
-                    onClick={() => handleSort('assetDescription')}
-                    className="py-1.5 px-2.5 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[22%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
-                  >
-                    <div className="flex items-center gap-1">
-                      <span>Asset Description</span>
-                      {sortField !== 'assetDescription' ? (
-                        <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
-                      ) : sortOrder === 'asc' ? (
-                        <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
-                      ) : (
-                        <ArrowDown className="w-3.5 h-3.5 text-[#DC2626] dark:text-[#F87171] shrink-0" />
-                      )}
-                    </div>
-                  </th>
-                  <th className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[17%] bg-[#F4F7FB] dark:bg-[#252830]">
-                    <span>State &amp; Substate</span>
-                  </th>
-                  <th
-                    onClick={() => handleSort('move')}
-                    className="py-1.5 px-2.5 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider text-center w-[8%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
-                  >
-                    <div className="flex items-center justify-center gap-1">
-                      <span>Move</span>
-                      {sortField !== 'move' ? (
-                        <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
-                      ) : sortOrder === 'asc' ? (
-                        <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
-                      ) : (
-                        <ArrowDown className="w-3.5 h-3.5 text-[#DC2626] dark:text-[#F87171] shrink-0" />
-                      )}
-                    </div>
-                  </th>
-                  <th
-                    onClick={() => handleSort('movementDateTime')}
-                    className="py-1.5 px-2.5 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider text-right w-[11%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
-                  >
-                    <div className="flex items-center justify-end gap-1">
-                      <span>Date-Time</span>
-                      {sortField !== 'movementDateTime' ? (
-                        <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
-                      ) : sortOrder === 'asc' ? (
-                        <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
-                      ) : (
-                        <ArrowDown className="w-3.5 h-3.5 text-[#DC2626] dark:text-[#F87171] shrink-0" />
-                      )}
-                    </div>
-                  </th>
+                  {visibleMovementCols.includes('assetTag') && (
+                    <th
+                      onClick={() => handleSort('assetTag')}
+                      className="py-1.5 px-2.5 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[14%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
+                    >
+                      <div className="flex items-center gap-1">
+                        <span>Asset Tag</span>
+                        {sortField !== 'assetTag' ? (
+                          <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
+                        ) : sortOrder === 'asc' ? (
+                          <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
+                        ) : (
+                          <ArrowDown className="w-3.5 h-3.5 text-[#DC2626] dark:text-[#F87171] shrink-0" />
+                        )}
+                      </div>
+                    </th>
+                  )}
+                  {visibleMovementCols.includes('serialNumber') && (
+                    <th
+                      onClick={() => handleSort('serialNumber')}
+                      className="py-1.5 px-2.5 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[12%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
+                    >
+                      <div className="flex items-center gap-1">
+                        <span>Serial No</span>
+                        {sortField !== 'serialNumber' ? (
+                          <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
+                        ) : sortOrder === 'asc' ? (
+                          <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
+                        ) : (
+                          <ArrowDown className="w-3.5 h-3.5 text-[#DC2626] dark:text-[#F87171] shrink-0" />
+                        )}
+                      </div>
+                    </th>
+                  )}
+                  {visibleMovementCols.includes('makeModel') && (
+                    <th
+                      onClick={() => handleSort('makeModel')}
+                      className="py-1.5 px-2.5 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[16%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
+                    >
+                      <div className="flex items-center gap-1">
+                        <span>Make / Model</span>
+                        {sortField !== 'makeModel' ? (
+                          <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
+                        ) : sortOrder === 'asc' ? (
+                          <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
+                        ) : (
+                          <ArrowDown className="w-3.5 h-3.5 text-[#DC2626] dark:text-[#F87171] shrink-0" />
+                        )}
+                      </div>
+                    </th>
+                  )}
+                  {visibleMovementCols.includes('assetDescription') && (
+                    <th
+                      onClick={() => handleSort('assetDescription')}
+                      className="py-1.5 px-2.5 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[22%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
+                    >
+                      <div className="flex items-center gap-1">
+                        <span>Asset Description</span>
+                        {sortField !== 'assetDescription' ? (
+                          <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
+                        ) : sortOrder === 'asc' ? (
+                          <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
+                        ) : (
+                          <ArrowDown className="w-3.5 h-3.5 text-[#DC2626] dark:text-[#F87171] shrink-0" />
+                        )}
+                      </div>
+                    </th>
+                  )}
+                  {visibleMovementCols.includes('stateSubstate') && (
+                    <th className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[17%] bg-[#F4F7FB] dark:bg-[#252830]">
+                      <span>State &amp; Substate</span>
+                    </th>
+                  )}
+                  {visibleMovementCols.includes('rfidEpc') && (
+                    <th className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider bg-[#F4F7FB] dark:bg-[#252830]">
+                      <span>RFID EPC</span>
+                    </th>
+                  )}
+                  {visibleMovementCols.includes('assetType') && (
+                    <th className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider bg-[#F4F7FB] dark:bg-[#252830]">
+                      <span>Asset Type</span>
+                    </th>
+                  )}
+                  {visibleMovementCols.includes('subAssetType') && (
+                    <th className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider bg-[#F4F7FB] dark:bg-[#252830]">
+                      <span>Sub Asset Type</span>
+                    </th>
+                  )}
+                  {visibleMovementCols.includes('move') && (
+                    <th
+                      onClick={() => handleSort('move')}
+                      className="py-1.5 px-2.5 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider text-center w-[8%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
+                    >
+                      <div className="flex items-center justify-center gap-1">
+                        <span>Move</span>
+                        {sortField !== 'move' ? (
+                          <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
+                        ) : sortOrder === 'asc' ? (
+                          <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
+                        ) : (
+                          <ArrowDown className="w-3.5 h-3.5 text-[#DC2626] dark:text-[#F87171] shrink-0" />
+                        )}
+                      </div>
+                    </th>
+                  )}
+                  {visibleMovementCols.includes('movementDateTime') && (
+                    <th
+                      onClick={() => handleSort('movementDateTime')}
+                      className="py-1.5 px-2.5 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider text-right w-[11%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
+                    >
+                      <div className="flex items-center justify-end gap-1">
+                        <span>Date-Time</span>
+                        {sortField !== 'movementDateTime' ? (
+                          <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
+                        ) : sortOrder === 'asc' ? (
+                          <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
+                        ) : (
+                          <ArrowDown className="w-3.5 h-3.5 text-[#DC2626] dark:text-[#F87171] shrink-0" />
+                        )}
+                      </div>
+                    </th>
+                  )}
                 </tr>
               </thead>
               <tbody
@@ -2224,89 +2437,121 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                         }`}
                       >
                         {/* Asset Tag */}
-                        <td className="py-1 px-2.5 font-bold text-[#1D63ED] dark:text-[#60A5FA] tabular-nums text-xs whitespace-nowrap">
-                          {item.assetTag}
-                        </td>
+                        {visibleMovementCols.includes('assetTag') && (
+                          <td className="py-1 px-2.5 font-bold text-[#1D63ED] dark:text-[#60A5FA] tabular-nums text-xs whitespace-nowrap">
+                            {item.assetTag}
+                          </td>
+                        )}
 
                         {/* Serial No */}
-                        <td className="py-1 px-2.5 font-medium text-[#171717] dark:text-[#EDEDED] text-xs whitespace-nowrap">
-                          {item.serialNumber}
-                        </td>
+                        {visibleMovementCols.includes('serialNumber') && (
+                          <td className="py-1 px-2.5 font-medium text-[#171717] dark:text-[#EDEDED] text-xs whitespace-nowrap">
+                            {item.serialNumber}
+                          </td>
+                        )}
 
                         {/* Make / Model */}
-                        <td className="py-1 px-2.5 font-medium text-[#171717] dark:text-[#EDEDED] text-xs">
-                          <div
-                            className="truncate max-w-[140px] sm:max-w-none"
-                            title={item.makeModel}
-                          >
-                            {item.makeModel}
-                          </div>
-                        </td>
+                        {visibleMovementCols.includes('makeModel') && (
+                          <td className="py-1 px-2.5 font-medium text-[#171717] dark:text-[#EDEDED] text-xs">
+                            <div
+                              className="truncate max-w-[140px] sm:max-w-none"
+                              title={item.makeModel}
+                            >
+                              {item.makeModel}
+                            </div>
+                          </td>
+                        )}
 
                         {/* Asset Description */}
-                        <td className="py-1 px-2.5 text-[#475569] dark:text-[#94A3B8] text-xs font-medium">
-                          <div
-                            className="truncate max-w-[200px] sm:max-w-none"
-                            title={
-                              item.assetDescription ||
-                              item.subAssetType ||
-                              item.assetType
-                            }
-                          >
-                            {item.assetDescription ||
-                              item.subAssetType ||
-                              item.assetType}
-                          </div>
-                        </td>
+                        {visibleMovementCols.includes('assetDescription') && (
+                          <td className="py-1 px-2.5 text-[#475569] dark:text-[#94A3B8] text-xs font-medium">
+                            <div
+                              className="truncate max-w-[200px] sm:max-w-none"
+                              title={
+                                item.assetDescription ||
+                                item.subAssetType ||
+                                item.assetType
+                              }
+                            >
+                              {item.assetDescription ||
+                                item.subAssetType ||
+                                item.assetType}
+                            </div>
+                          </td>
+                        )}
 
                         {/* State & Substate */}
-                        <td className="py-1 px-2 text-xs">
-                          <div className="flex items-center gap-1 flex-wrap">
-                            <span
-                              className={`inline-flex items-center px-2 py-0.5 rounded-md font-bold text-[10px] ${getAssetStateBadge(
-                                item.assetState
-                              )}`}
-                            >
-                              {item.assetState || 'InStock'}
-                            </span>
-                            {item.substate && (
+                        {visibleMovementCols.includes('stateSubstate') && (
+                          <td className="py-1 px-2 text-xs whitespace-nowrap">
+                            <div className="flex items-center gap-1 flex-nowrap whitespace-nowrap">
                               <span
-                                className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-white dark:bg-[#252525] text-[#475569] dark:text-[#CBD5E1] border border-[#EAE7DF] dark:border-[#333333] truncate max-w-[110px]"
-                                title={item.substate}
+                                className={`inline-flex items-center px-2 py-0.5 rounded-md font-bold text-[10px] shrink-0 ${getAssetStateBadge(
+                                  item.assetState
+                                )}`}
                               >
-                                {item.substate}
+                                {item.assetState || 'InStock'}
                               </span>
-                            )}
-                          </div>
-                        </td>
+                              {item.substate && (
+                                <span
+                                  className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-white dark:bg-[#252525] text-[#475569] dark:text-[#CBD5E1] border border-[#EAE7DF] dark:border-[#333333] whitespace-nowrap shrink-0"
+                                  title={item.substate}
+                                >
+                                  {item.substate}
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                        )}
+
+                        {visibleMovementCols.includes('rfidEpc') && (
+                          <td className="py-1 px-2 text-xs font-mono text-[#475569] dark:text-[#94A3B8] truncate">
+                            {item.rfidEpc || '-'}
+                          </td>
+                        )}
+
+                        {visibleMovementCols.includes('assetType') && (
+                          <td className="py-1 px-2 text-xs text-[#475569] dark:text-[#94A3B8] truncate">
+                            {item.assetType || '-'}
+                          </td>
+                        )}
+
+                        {visibleMovementCols.includes('subAssetType') && (
+                          <td className="py-1 px-2 text-xs text-[#475569] dark:text-[#94A3B8] truncate">
+                            {item.subAssetType || '-'}
+                          </td>
+                        )}
 
                         {/* Move (Badge inside uniform row background) */}
-                        <td className="py-1 px-2.5 text-center whitespace-nowrap">
-                          <span
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wider shadow-2xs ${
-                              isMoveOut
-                                ? 'bg-[#FEE2E2] dark:bg-[#7F1D1D] text-[#DC2626] dark:text-[#FCA5A5] border border-[#FECACA] dark:border-[#991B1B]/50'
-                                : 'bg-[#D1FAE5] dark:bg-[#065F46] text-[#059669] dark:text-[#6EE7B7] border border-[#A7F3D0] dark:border-[#047857]/50'
-                            }`}
-                          >
-                            {isMoveOut ? (
-                              <ArrowUpRight className="w-3 h-3 stroke-[2.5]" />
-                            ) : (
-                              <ArrowDownLeft className="w-3 h-3 stroke-[2.5]" />
-                            )}
-                            <span>{itemMove}</span>
-                          </span>
-                        </td>
+                        {visibleMovementCols.includes('move') && (
+                          <td className="py-1 px-2.5 text-center whitespace-nowrap">
+                            <span
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wider shadow-2xs ${
+                                isMoveOut
+                                  ? 'bg-[#FEE2E2] dark:bg-[#7F1D1D] text-[#DC2626] dark:text-[#FCA5A5] border border-[#FECACA] dark:border-[#991B1B]/50'
+                                  : 'bg-[#D1FAE5] dark:bg-[#065F46] text-[#059669] dark:text-[#6EE7B7] border border-[#A7F3D0] dark:border-[#047857]/50'
+                              }`}
+                            >
+                              {isMoveOut ? (
+                                <ArrowUpRight className="w-3 h-3 stroke-[2.5]" />
+                              ) : (
+                                <ArrowDownLeft className="w-3 h-3 stroke-[2.5]" />
+                              )}
+                              <span>{itemMove}</span>
+                            </span>
+                          </td>
+                        )}
 
                         {/* Date-Time */}
-                        <td className="py-1 px-2.5 whitespace-nowrap leading-tight text-right">
-                          <div className="text-[10px] text-[#64748B] dark:text-[#94A3B8] font-normal mb-0.5">
-                            {dateStr}
-                          </div>
-                          <div className="font-bold text-[#171717] dark:text-[#EDEDED] tabular-nums text-xs">
-                            {timeStr}
-                          </div>
-                        </td>
+                        {visibleMovementCols.includes('movementDateTime') && (
+                          <td className="py-1 px-2.5 whitespace-nowrap leading-tight text-right">
+                            <div className="text-[10px] text-[#64748B] dark:text-[#94A3B8] font-normal mb-0.5">
+                              {dateStr}
+                            </div>
+                            <div className="font-bold text-[#171717] dark:text-[#EDEDED] tabular-nums text-xs">
+                              {timeStr}
+                            </div>
+                          </td>
+                        )}
                       </tr>
                     )
                   })
@@ -2315,88 +2560,159 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
             </table>
           </div>
           ) : (
-            <div className="hidden md:block w-full overflow-x-auto lg:overflow-visible [scrollbar-width:thin]">
-              <table className="w-full min-w-[820px] lg:min-w-full table-fixed text-left border-collapse select-none text-xs">
+            <div
+              className={`hidden md:block w-full overflow-x-auto [scrollbar-width:thin] ${
+                visibleAllAssetCols.length <= 6 ? 'lg:overflow-visible' : ''
+              }`}
+            >
+              <table
+                className={`text-left border-collapse select-none text-xs ${
+                  visibleAllAssetCols.length > 6
+                    ? 'w-auto min-w-full table-auto whitespace-nowrap'
+                    : 'w-full min-w-[820px] lg:min-w-full table-fixed'
+                }`}
+              >
                 <thead
-                  style={{ top: `${cardsBottomOffset + toolbarHeight}px` }}
-                  className="lg:sticky lg:z-20 border-b border-[#EAE7DF] dark:border-[#2C2C2C] shadow-2xs"
+                  style={
+                    visibleAllAssetCols.length <= 6
+                      ? { top: `${cardsBottomOffset + toolbarHeight}px` }
+                      : undefined
+                  }
+                  className={`border-b border-[#EAE7DF] dark:border-[#2C2C2C] shadow-2xs ${
+                    visibleAllAssetCols.length <= 6 ? 'lg:sticky lg:z-20' : ''
+                  }`}
                 >
                   <tr className="bg-[#F4F7FB] dark:bg-[#252830]">
-                    <th
-                      onClick={() => handleAllAssetsSort('ASSET_TAG')}
-                      className="py-1.5 px-2.5 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[15%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
-                    >
-                      <div className="flex items-center gap-1">
-                        <span>Asset Tag</span>
-                        {allAssetsSortField !== 'ASSET_TAG' ? (
-                          <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
-                        ) : allAssetsSortOrder === 'asc' ? (
-                          <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
-                        ) : (
-                          <ArrowDown className="w-3.5 h-3.5 text-[#DC2626] dark:text-[#F87171] shrink-0" />
-                        )}
-                      </div>
-                    </th>
-                    <th
-                      onClick={() => handleAllAssetsSort('SERIAL_NO')}
-                      className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[16%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
-                    >
-                      <div className="flex items-center gap-1">
-                        <span>Serial No</span>
-                        {allAssetsSortField !== 'SERIAL_NO' ? (
-                          <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
-                        ) : allAssetsSortOrder === 'asc' ? (
-                          <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
-                        ) : (
-                          <ArrowDown className="w-3.5 h-3.5 text-[#DC2626] dark:text-[#F87171] shrink-0" />
-                        )}
-                      </div>
-                    </th>
-                    <th
-                      onClick={() => handleAllAssetsSort('MAKE_MODEL')}
-                      className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[30%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
-                    >
-                      <div className="flex items-center gap-1">
-                        <span>Make / Model</span>
-                        {allAssetsSortField !== 'MAKE_MODEL' ? (
-                          <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
-                        ) : allAssetsSortOrder === 'asc' ? (
-                          <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
-                        ) : (
-                          <ArrowDown className="w-3.5 h-3.5 text-[#DC2626] dark:text-[#F87171] shrink-0" />
-                        )}
-                      </div>
-                    </th>
-                    <th
-                      onClick={() => handleAllAssetsSort('STATE')}
-                      className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[20%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
-                    >
-                      <div className="flex items-center gap-1">
-                        <span>State &amp; Substate</span>
-                        {allAssetsSortField !== 'STATE' ? (
-                          <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
-                        ) : allAssetsSortOrder === 'asc' ? (
-                          <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
-                        ) : (
-                          <ArrowDown className="w-3.5 h-3.5 text-[#DC2626] dark:text-[#F87171] shrink-0" />
-                        )}
-                      </div>
-                    </th>
-                    <th
-                      onClick={() => handleAllAssetsSort('LOCATION')}
-                      className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[16%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
-                    >
-                      <div className="flex items-center gap-1">
-                        <span>Location</span>
-                        {allAssetsSortField !== 'LOCATION' ? (
-                          <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
-                        ) : allAssetsSortOrder === 'asc' ? (
-                          <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
-                        ) : (
-                          <ArrowDown className="w-3.5 h-3.5 text-[#DC2626] dark:text-[#F87171] shrink-0" />
-                        )}
-                      </div>
-                    </th>
+                    {visibleAllAssetCols.includes('assetTag') && (
+                      <th
+                        onClick={() => handleAllAssetsSort('ASSET_TAG')}
+                        className="py-1.5 px-2.5 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[15%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
+                      >
+                        <div className="flex items-center gap-1">
+                          <span>Asset Tag</span>
+                          {allAssetsSortField !== 'ASSET_TAG' ? (
+                            <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
+                          ) : allAssetsSortOrder === 'asc' ? (
+                            <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
+                          ) : (
+                            <ArrowDown className="w-3.5 h-3.5 text-[#DC2626] dark:text-[#F87171] shrink-0" />
+                          )}
+                        </div>
+                      </th>
+                    )}
+                    {visibleAllAssetCols.includes('serialNumber') && (
+                      <th
+                        onClick={() => handleAllAssetsSort('SERIAL_NO')}
+                        className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[16%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
+                      >
+                        <div className="flex items-center gap-1">
+                          <span>Serial No</span>
+                          {allAssetsSortField !== 'SERIAL_NO' ? (
+                            <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
+                          ) : allAssetsSortOrder === 'asc' ? (
+                            <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
+                          ) : (
+                            <ArrowDown className="w-3.5 h-3.5 text-[#DC2626] dark:text-[#F87171] shrink-0" />
+                          )}
+                        </div>
+                      </th>
+                    )}
+                    {visibleAllAssetCols.includes('makeModel') && (
+                      <th
+                        onClick={() => handleAllAssetsSort('MAKE_MODEL')}
+                        className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[24%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
+                      >
+                        <div className="flex items-center gap-1">
+                          <span>Make / Model</span>
+                          {allAssetsSortField !== 'MAKE_MODEL' ? (
+                            <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
+                          ) : allAssetsSortOrder === 'asc' ? (
+                            <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
+                          ) : (
+                            <ArrowDown className="w-3.5 h-3.5 text-[#DC2626] dark:text-[#F87171] shrink-0" />
+                          )}
+                        </div>
+                      </th>
+                    )}
+                    {visibleAllAssetCols.includes('stateSubstate') && (
+                      <th
+                        onClick={() => handleAllAssetsSort('STATE')}
+                        className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[20%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
+                      >
+                        <div className="flex items-center gap-1">
+                          <span>State &amp; Substate</span>
+                          {allAssetsSortField !== 'STATE' ? (
+                            <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
+                          ) : allAssetsSortOrder === 'asc' ? (
+                            <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
+                          ) : (
+                            <ArrowDown className="w-3.5 h-3.5 text-[#DC2626] dark:text-[#F87171] shrink-0" />
+                          )}
+                        </div>
+                      </th>
+                    )}
+                    {visibleAllAssetCols.includes('assetLocation') && (
+                      <th
+                        onClick={() => handleAllAssetsSort('LOCATION')}
+                        className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[16%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
+                      >
+                        <div className="flex items-center gap-1">
+                          <span>Location</span>
+                          {allAssetsSortField !== 'LOCATION' ? (
+                            <ArrowUpDown className="w-3 h-3 text-[#94A3B8] shrink-0" />
+                          ) : allAssetsSortOrder === 'asc' ? (
+                            <ArrowUp className="w-3.5 h-3.5 text-[#059669] dark:text-[#34D399] shrink-0" />
+                          ) : (
+                            <ArrowDown className="w-3.5 h-3.5 text-[#DC2626] dark:text-[#F87171] shrink-0" />
+                          )}
+                        </div>
+                      </th>
+                    )}
+                    {visibleAllAssetCols.includes('assignedTo') && (
+                      <th className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider bg-[#F4F7FB] dark:bg-[#252830]">
+                        <span>Assigned To</span>
+                      </th>
+                    )}
+                    {visibleAllAssetCols.includes('assetDescription') && (
+                      <th className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider bg-[#F4F7FB] dark:bg-[#252830]">
+                        <span>Asset Description</span>
+                      </th>
+                    )}
+                    {visibleAllAssetCols.includes('assetType') && (
+                      <th className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider bg-[#F4F7FB] dark:bg-[#252830]">
+                        <span>Asset Type</span>
+                      </th>
+                    )}
+                    {visibleAllAssetCols.includes('subAssetType') && (
+                      <th className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider bg-[#F4F7FB] dark:bg-[#252830]">
+                        <span>Sub Asset Type</span>
+                      </th>
+                    )}
+                    {visibleAllAssetCols.includes('assetRegion') && (
+                      <th className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider bg-[#F4F7FB] dark:bg-[#252830]">
+                        <span>Region</span>
+                      </th>
+                    )}
+                    {visibleAllAssetCols.includes('stockroomName') && (
+                      <th className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider bg-[#F4F7FB] dark:bg-[#252830]">
+                        <span>Stockroom</span>
+                      </th>
+                    )}
+                    {visibleAllAssetCols.includes('rfidEpc') && (
+                      <th className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider bg-[#F4F7FB] dark:bg-[#252830]">
+                        <span>RFID EPC</span>
+                      </th>
+                    )}
+                    {visibleAllAssetCols.includes('taggedDate') && (
+                      <th className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider bg-[#F4F7FB] dark:bg-[#252830]">
+                        <span>Tagged Date</span>
+                      </th>
+                    )}
+                    {visibleAllAssetCols.includes('serviceRequest') && (
+                      <th className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider bg-[#F4F7FB] dark:bg-[#252830]">
+                        <span>Service Request</span>
+                      </th>
+                    )}
                   </tr>
                 </thead>
                 <tbody
@@ -2448,62 +2764,126 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                         }`}
                       >
                         {/* Asset Tag */}
-                        <td className="py-1.5 px-2.5 font-bold text-[#1D63ED] dark:text-[#60A5FA] tabular-nums text-xs whitespace-nowrap">
-                          {item.assetTag}
-                        </td>
+                        {visibleAllAssetCols.includes('assetTag') && (
+                          <td className="py-1.5 px-2.5 font-bold text-[#1D63ED] dark:text-[#60A5FA] tabular-nums text-xs whitespace-nowrap">
+                            {item.assetTag}
+                          </td>
+                        )}
 
                         {/* Serial No */}
-                        <td className="py-1.5 px-2 font-medium text-[#171717] dark:text-[#EDEDED] text-xs whitespace-nowrap">
-                          <div className="truncate" title={item.serialNumber}>
-                            {item.serialNumber || '-'}
-                          </div>
-                        </td>
+                        {visibleAllAssetCols.includes('serialNumber') && (
+                          <td className="py-1.5 px-2 font-medium text-[#171717] dark:text-[#EDEDED] text-xs whitespace-nowrap">
+                            <div className="truncate" title={item.serialNumber}>
+                              {item.serialNumber || '-'}
+                            </div>
+                          </td>
+                        )}
 
                         {/* Make / Model */}
-                        <td className="py-1.5 px-2 text-xs">
-                          <div
-                            className="font-medium text-[#171717] dark:text-[#EDEDED] truncate"
-                            title={item.makeModel}
-                          >
-                            {item.makeModel || '-'}
-                          </div>
-                          {(item.assetDescription || item.subAssetType || item.assetType) && (
+                        {visibleAllAssetCols.includes('makeModel') && (
+                          <td className="py-1.5 px-2 text-xs">
                             <div
-                              className="text-[10px] text-[#64748B] dark:text-[#94A3B8] truncate"
-                              title={item.assetDescription || item.subAssetType || item.assetType}
+                              className="font-medium text-[#171717] dark:text-[#EDEDED] truncate"
+                              title={item.makeModel}
                             >
-                              {item.assetDescription || item.subAssetType || item.assetType}
+                              {item.makeModel || '-'}
                             </div>
-                          )}
-                        </td>
+                            {(item.assetDescription || item.subAssetType || item.assetType) && (
+                              <div
+                                className="text-[10px] text-[#64748B] dark:text-[#94A3B8] truncate"
+                                title={item.assetDescription || item.subAssetType || item.assetType}
+                              >
+                                {item.assetDescription || item.subAssetType || item.assetType}
+                              </div>
+                            )}
+                          </td>
+                        )}
 
                         {/* State & Substate */}
-                        <td className="py-1.5 px-2 text-xs">
-                          <div className="flex items-center gap-1 flex-wrap">
-                            <span
-                              className={`inline-flex items-center px-2 py-0.5 rounded-md font-bold text-[10px] ${getAssetStateBadge(
-                                item.assetState
-                              )}`}
-                            >
-                              {item.assetState || 'InStock'}
-                            </span>
-                            {item.substate && (
+                        {visibleAllAssetCols.includes('stateSubstate') && (
+                          <td className="py-1.5 px-2 text-xs whitespace-nowrap">
+                            <div className="flex items-center gap-1 flex-nowrap whitespace-nowrap">
                               <span
-                                className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-white dark:bg-[#252525] text-[#475569] dark:text-[#CBD5E1] border border-[#EAE7DF] dark:border-[#333333] truncate max-w-[110px]"
-                                title={item.substate}
+                                className={`inline-flex items-center px-2 py-0.5 rounded-md font-bold text-[10px] shrink-0 ${getAssetStateBadge(
+                                  item.assetState
+                                )}`}
                               >
-                                {item.substate}
+                                {item.assetState || 'InStock'}
                               </span>
-                            )}
-                          </div>
-                        </td>
+                              {item.substate && (
+                                <span
+                                  className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-white dark:bg-[#252525] text-[#475569] dark:text-[#CBD5E1] border border-[#EAE7DF] dark:border-[#333333] whitespace-nowrap shrink-0"
+                                  title={item.substate}
+                                >
+                                  {item.substate}
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                        )}
 
                         {/* Location */}
-                        <td className="py-1.5 px-2 text-xs text-[#475569] dark:text-[#94A3B8] font-medium">
-                          <div className="truncate" title={item.assetLocation}>
-                            {item.assetLocation || '-'}
-                          </div>
-                        </td>
+                        {visibleAllAssetCols.includes('assetLocation') && (
+                          <td className="py-1.5 px-2 text-xs text-[#475569] dark:text-[#94A3B8] font-medium">
+                            <div className="truncate" title={item.assetLocation}>
+                              {item.assetLocation || '-'}
+                            </div>
+                          </td>
+                        )}
+
+                        {visibleAllAssetCols.includes('assignedTo') && (
+                          <td className="py-1.5 px-2 text-xs text-[#475569] dark:text-[#94A3B8] truncate">
+                            {item.assignedTo || '-'}
+                          </td>
+                        )}
+
+                        {visibleAllAssetCols.includes('assetDescription') && (
+                          <td className="py-1.5 px-2 text-xs text-[#475569] dark:text-[#94A3B8] truncate">
+                            {item.assetDescription || '-'}
+                          </td>
+                        )}
+
+                        {visibleAllAssetCols.includes('assetType') && (
+                          <td className="py-1.5 px-2 text-xs text-[#475569] dark:text-[#94A3B8] truncate">
+                            {item.assetType || '-'}
+                          </td>
+                        )}
+
+                        {visibleAllAssetCols.includes('subAssetType') && (
+                          <td className="py-1.5 px-2 text-xs text-[#475569] dark:text-[#94A3B8] truncate">
+                            {item.subAssetType || '-'}
+                          </td>
+                        )}
+
+                        {visibleAllAssetCols.includes('assetRegion') && (
+                          <td className="py-1.5 px-2 text-xs text-[#475569] dark:text-[#94A3B8] truncate">
+                            {item.assetRegion || '-'}
+                          </td>
+                        )}
+
+                        {visibleAllAssetCols.includes('stockroomName') && (
+                          <td className="py-1.5 px-2 text-xs text-[#475569] dark:text-[#94A3B8] truncate">
+                            {item.stockroomName || '-'}
+                          </td>
+                        )}
+
+                        {visibleAllAssetCols.includes('rfidEpc') && (
+                          <td className="py-1.5 px-2 text-xs font-mono text-[#475569] dark:text-[#94A3B8] truncate">
+                            {item.rfidEpc || '-'}
+                          </td>
+                        )}
+
+                        {visibleAllAssetCols.includes('taggedDate') && (
+                          <td className="py-1.5 px-2 text-xs text-[#475569] dark:text-[#94A3B8] whitespace-nowrap">
+                            {item.taggedDate ? item.taggedDate.replace('T', ' ').slice(0, 19) : '-'}
+                          </td>
+                        )}
+
+                        {visibleAllAssetCols.includes('serviceRequest') && (
+                          <td className="py-1.5 px-2 text-xs text-[#475569] dark:text-[#94A3B8] truncate">
+                            {item.serviceRequest || '-'}
+                          </td>
+                        )}
                       </tr>
                     ))
                   )}
@@ -2666,6 +3046,9 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
         setExportSubstateFilter={setExportSubstateFilter}
         stateOptions={exportFilterOptions.states}
         substateOptions={exportFilterOptions.substates}
+        availableExportColumns={availableExportColumns}
+        selectedExportColumns={selectedExportColumns}
+        onToggleExportColumn={toggleExportColumn}
         activeFilterCount={activeExportFilterCount}
         onResetFilters={resetExportFilters}
       />

@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Wipro HAM Pro — Server Deployment Guide</title>
+    <style>
+      :root {
+        --bg: #f6f5f1;
+        --card: #ffffff;
+        --text: #171717;
+        --muted: #64748b;
+        --border: #eae7df;
+        --accent: #1d63ed;
+        --code-bg: #0f172a;
+        --code-text: #e2e8f0;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 28px 16px 48px;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.6;
+      }
+
+      .toolbar {
+        max-width: 900px;
+        margin: 0 auto 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .toolbar-info {
+        font-size: 13px;
+        color: var(--muted);
+        font-weight: 500;
+      }
+
+      .btn {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #ffffff;
+        padding: 9px 16px;
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.15s ease;
+      }
+
+      .btn:hover {
+        background: #1553cc;
+      }
+
+      .container {
+        max-width: 900px;
+        margin: 0 auto;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 36px 40px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+      }
+
+      h1 {
+        margin: 0 0 20px;
+        font-size: 24px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        padding-bottom: 12px;
+        border-bottom: 2px solid var(--border);
+      }
+
+      h2 {
+        margin: 26px 0 12px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--border);
+        font-size: 18px;
+        font-weight: 700;
+        color: #1e293b;
+      }
+
+      p,
+      li {
+        font-size: 14px;
+      }
+
+      ol,
+      ul {
+        margin: 8px 0 14px;
+        padding-left: 22px;
+      }
+
+      li {
+        margin-bottom: 6px;
+      }
+
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 12.5px;
+        background: #f1f5f9;
+        color: #0f172a;
+        padding: 2px 6px;
+        border-radius: 6px;
+      }
+
+      a {
+        color: var(--accent);
+        text-decoration: none;
+      }
+
+      a:hover {
+        text-decoration: underline;
+      }
+
+      pre {
+        margin: 10px 0 14px;
+        padding: 14px 16px;
+        background: var(--code-bg);
+        color: var(--code-text);
+        border-radius: 12px;
+        overflow-x: auto;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 13px;
+        line-height: 1.5;
+        page-break-inside: avoid;
+      }
+
+      pre code {
+        background: transparent;
+        color: inherit;
+        padding: 0;
+      }
+
+      .note {
+        margin: 8px 0 12px;
+        font-size: 13.5px;
+        color: #475569;
+      }
+
+      @media print {
+        body {
+          background: #ffffff;
+          padding: 0;
+        }
+        .no-print {
+          display: none !important;
+        }
+        .container {
+          border: none;
+          box-shadow: none;
+          padding: 0;
+          max-width: 100%;
+        }
+        pre {
+          background: #f8fafc !important;
+          color: #0f172a !important;
+          border: 1px solid #cbd5e1;
+          white-space: pre-wrap;
+          word-break: break-word;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="toolbar no-print">
+      <div class="toolbar-info">
+        Source: <code>WIPRO Server/DEPLOYMENT.md</code>
+      </div>
+      <button class="btn" onclick="window.print()">
+        Print / Save as PDF
+      </button>
+    </div>
+
+    <main class="container">
+      <h1>Wipro HAM Pro &mdash; Server Deployment Guide</h1>
+
+      <h2>Prerequisites (Fresh Windows Server)</h2>
+      <ol>
+        <li>
+          <strong>Install IIS + WebSockets</strong>
+          <ul>
+            <li>Open <strong>Server Manager &rarr; Manage &rarr; Add Roles and Features</strong></li>
+            <li>Check <strong>Web Server (IIS)</strong></li>
+            <li>
+              Under <strong>Role Services &rarr; Web Server &rarr; Application Development</strong>, check
+              <strong>WebSocket Protocol</strong> (required for SignalR live updates)
+            </li>
+          </ul>
+        </li>
+        <li>
+          <strong>Install .NET 10 Hosting Bundle</strong>
+          <div class="note">Run in <strong>PowerShell (Administrator)</strong>:</div>
+          <pre><code>winget install Microsoft.DotNet.HostingBundle.10
+iisreset</code></pre>
+          <div class="note">
+            <em>
+              (Or download <strong>Hosting Bundle</strong> manually from
+              <a href="https://dotnet.microsoft.com/en-us/download/dotnet/10.0" target="_blank" rel="noreferrer">
+                https://dotnet.microsoft.com/en-us/download/dotnet/10.0
+              </a>
+              and run <code>iisreset</code>.)
+            </em>
+          </div>
+        </li>
+      </ol>
+
+      <h2>Deploying the Published Build</h2>
+      <ol>
+        <li>
+          Copy the published <code>publish_wipro\</code> folder to the server (e.g., <code>C:\publish_wipro</code> or
+          <code>D:\publish_wipro</code>).
+        </li>
+        <li>
+          Update <code>appsettings.json</code> &rarr; <code>ConnectionStrings:DefaultConnection</code> with the target SQL
+          Server IP and credentials.
+        </li>
+        <li>
+          In <strong>IIS Manager</strong> (<code>inetmgr</code>):
+          <ul>
+            <li>Create a new Site pointing to the <code>publish_wipro</code> folder.</li>
+            <li>
+              Open <strong>Application Pools</strong> &rarr; select the site&rsquo;s pool &rarr;
+              <strong>Basic Settings</strong> &rarr; set <strong>.NET CLR Version</strong> to
+              <code>No Managed Code</code>.
+            </li>
+          </ul>
+        </li>
+        <li>Allow inbound TCP traffic on the configured port in <strong>Windows Defender Firewall</strong>.</li>
+      </ol>
+
+      <h2>Running via Kestrel (No IIS / Multi-User Desktop Testing)</h2>
+      <pre><code>cd C:\publish_wipro
+.\WiproAssetApi.exe --urls "http://0.0.0.0:7677"</code></pre>
+
+      <h2>Troubleshooting</h2>
+      <ul>
+        <li>
+          <strong>HTTP Error 500.19 (<code>0x8007000d</code>):</strong> Verify <code>AspNetCoreModuleV2</code> is
+          installed (<code>Get-WebGlobalModule | Where-Object Name -like "*AspNetCore*"</code>). If missing, install the
+          <strong>.NET 10 Hosting Bundle</strong> and run <code>iisreset</code>.
+        </li>
+        <li>
+          <strong>SignalR not updating live:</strong> Confirm <strong>WebSocket Protocol</strong> is enabled in IIS
+          features.
+        </li>
+      </ul>
+    </main>
+  </body>
+</html>

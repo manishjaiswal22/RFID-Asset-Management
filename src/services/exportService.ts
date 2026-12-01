@@ -27,6 +27,7 @@ export interface StockroomExportFilters {
   substate?: string
   sortBy?: string
   sortDesc?: boolean
+  columns?: string[]
 }
 
 export async function getStockroomExportFilterOptions(
@@ -93,6 +94,7 @@ export async function downloadExcelExport(
     if (filters.substate) params.set('substate', filters.substate)
     if (filters.sortBy) params.set('sortBy', filters.sortBy)
     if (typeof filters.sortDesc === 'boolean') params.set('sortDesc', String(filters.sortDesc))
+    if (filters.columns?.length) params.set('columns', filters.columns.join(','))
   }
 
   const token =

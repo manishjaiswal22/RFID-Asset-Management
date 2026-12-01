@@ -37,6 +37,9 @@ interface ExportExcelModalProps {
   setExportSubstateFilter: (val: string) => void
   stateOptions: string[]
   substateOptions: string[]
+  availableExportColumns: string[]
+  selectedExportColumns: string[]
+  onToggleExportColumn: (col: string) => void
   activeFilterCount: number
   onResetFilters: () => void
 }
@@ -523,6 +526,9 @@ export const ExportExcelModal: React.FC<ExportExcelModalProps> = ({
   setExportSubstateFilter,
   stateOptions,
   substateOptions,
+  availableExportColumns,
+  selectedExportColumns,
+  onToggleExportColumn,
   activeFilterCount,
   onResetFilters
 }) => {
@@ -709,6 +715,36 @@ export const ExportExcelModal: React.FC<ExportExcelModalProps> = ({
               options={substateOptions}
               onChange={setExportSubstateFilter}
             />
+          </div>
+
+          {/* Selected / Visible Columns for Export */}
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block text-[10.5px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">
+                Export Fields ({selectedExportColumns.length}/{availableExportColumns.length})
+              </label>
+              <span className="text-[10px] text-[#94A3B8]">Synced with table view</span>
+            </div>
+            <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden p-2 rounded-xl border border-[#EAE7DF] dark:border-[#333333] bg-[#FAF9F6] dark:bg-[#181818]">
+              {availableExportColumns.map((col) => {
+                const active = selectedExportColumns.includes(col)
+                return (
+                  <button
+                    key={col}
+                    type="button"
+                    onClick={() => onToggleExportColumn(col)}
+                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-[#E0F2FE] dark:bg-[#0284C7]/25 text-[#0369A1] dark:text-[#38BDF8] border-[#BAE6FD] dark:border-[#0284C7]/50'
+                        : 'bg-white dark:bg-[#232323] text-[#64748B] dark:text-[#94A3B8] border-[#EAE7DF] dark:border-[#333333] hover:text-[#171717] dark:hover:text-white'
+                    }`}
+                  >
+                    {active && <Check className="w-3 h-3 stroke-[2.5]" />}
+                    <span>{col}</span>
+                  </button>
+                )
+              })}
+            </div>
           </div>
         </div>
 
