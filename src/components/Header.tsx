@@ -64,8 +64,8 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         <h1 className="block text-[11px] sm:text-sm md:text-base font-bold text-[#171717] dark:text-[#EDEDED] tracking-wider uppercase whitespace-nowrap truncate">
-          <span className="sm:hidden">HAM Pro</span>
-          <span className="hidden sm:inline">HAM Pro Asset Management System</span>
+          <span className="sm:hidden">IT Hardware</span>
+          <span className="hidden sm:inline">IT Hardware Asset Management System</span>
         </h1>
       </div>
 

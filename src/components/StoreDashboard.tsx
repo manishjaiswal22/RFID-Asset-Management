@@ -1927,6 +1927,25 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                         </p>
                       )}
 
+                      {(item.assetState || item.substate) && (
+                        <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
+                          {item.assetState && (
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded-md font-bold text-[10px] ${getAssetStateBadge(
+                                item.assetState
+                              )}`}
+                            >
+                              {item.assetState}
+                            </span>
+                          )}
+                          {item.substate && (
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9.5px] font-semibold bg-[#F8FAFC] dark:bg-[#252525] text-[#475569] dark:text-[#CBD5E1] border border-[#EAE7DF] dark:border-[#333333]">
+                              {item.substate}
+                            </span>
+                          )}
+                        </div>
+                      )}
+
                       <div className="mt-2 pt-1.5 border-t border-[#EAE7DF]/50 dark:border-[#2C2C2C]/60 flex items-center justify-between gap-2 text-[10.5px] text-[#64748B] dark:text-[#94A3B8]">
                         <span className="font-mono truncate">S/N: {item.serialNumber || '-'}</span>
                         <span className="tabular-nums shrink-0 font-medium">
@@ -2031,7 +2050,7 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                 <tr className="bg-[#F4F7FB] dark:bg-[#252830]">
                   <th
                     onClick={() => handleSort('assetTag')}
-                    className="py-1.5 px-2.5 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[16%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
+                    className="py-1.5 px-2.5 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[14%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
                   >
                     <div className="flex items-center gap-1">
                       <span>Asset Tag</span>
@@ -2046,7 +2065,7 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                   </th>
                   <th
                     onClick={() => handleSort('serialNumber')}
-                    className="py-1.5 px-2.5 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[13%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
+                    className="py-1.5 px-2.5 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[12%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
                   >
                     <div className="flex items-center gap-1">
                       <span>Serial No</span>
@@ -2061,7 +2080,7 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                   </th>
                   <th
                     onClick={() => handleSort('makeModel')}
-                    className="py-1.5 px-2.5 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[19%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
+                    className="py-1.5 px-2.5 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[16%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
                   >
                     <div className="flex items-center gap-1">
                       <span>Make / Model</span>
@@ -2076,7 +2095,7 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                   </th>
                   <th
                     onClick={() => handleSort('assetDescription')}
-                    className="py-1.5 px-2.5 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[33%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
+                    className="py-1.5 px-2.5 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[22%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
                   >
                     <div className="flex items-center gap-1">
                       <span>Asset Description</span>
@@ -2089,9 +2108,12 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                       )}
                     </div>
                   </th>
+                  <th className="py-1.5 px-2 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider w-[17%] bg-[#F4F7FB] dark:bg-[#252830]">
+                    <span>State &amp; Substate</span>
+                  </th>
                   <th
                     onClick={() => handleSort('move')}
-                    className="py-1.5 px-2.5 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider text-center w-[9%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
+                    className="py-1.5 px-2.5 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider text-center w-[8%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
                   >
                     <div className="flex items-center justify-center gap-1">
                       <span>Move</span>
@@ -2106,7 +2128,7 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                   </th>
                   <th
                     onClick={() => handleSort('movementDateTime')}
-                    className="py-1.5 px-2.5 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider text-right w-[10%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
+                    className="py-1.5 px-2.5 text-[10px] font-bold text-[#475569] dark:text-[#94A3B8] uppercase tracking-wider text-right w-[11%] cursor-pointer hover:text-[#171717] dark:hover:text-white transition-colors bg-[#F4F7FB] dark:bg-[#252830]"
                   >
                     <div className="flex items-center justify-end gap-1">
                       <span>Date-Time</span>
@@ -2129,7 +2151,7 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
               >
                 {movementRows.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-8 text-center text-[#99958D]">
+                    <td colSpan={7} className="py-8 text-center text-[#99958D]">
                       {isLoading ? (
                         <div className="flex items-center justify-center gap-2 py-4">
                           <Loader2 className="w-4 h-4 animate-spin text-[#1D63ED]" />
@@ -2234,6 +2256,27 @@ export const StoreDashboard: React.FC<StoreDashboardProps> = ({
                             {item.assetDescription ||
                               item.subAssetType ||
                               item.assetType}
+                          </div>
+                        </td>
+
+                        {/* State & Substate */}
+                        <td className="py-1 px-2 text-xs">
+                          <div className="flex items-center gap-1 flex-wrap">
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded-md font-bold text-[10px] ${getAssetStateBadge(
+                                item.assetState
+                              )}`}
+                            >
+                              {item.assetState || 'InStock'}
+                            </span>
+                            {item.substate && (
+                              <span
+                                className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-white dark:bg-[#252525] text-[#475569] dark:text-[#CBD5E1] border border-[#EAE7DF] dark:border-[#333333] truncate max-w-[110px]"
+                                title={item.substate}
+                              >
+                                {item.substate}
+                              </span>
+                            )}
                           </div>
                         </td>
 

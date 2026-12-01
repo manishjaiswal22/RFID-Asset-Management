@@ -15,7 +15,7 @@ export const BottomCurvedFooter: React.FC = () => {
               Version 1.0.0
             </span>
             <span className="text-[10px] sm:text-[11px] text-[#99958D] font-medium hidden sm:block whitespace-nowrap">
-              HAM Pro Asset Management System
+              Wipro IT Hardware Asset Management System
             </span>
           </div>
         </div>
