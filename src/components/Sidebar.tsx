@@ -8,7 +8,8 @@ import {
   Building2,
   PanelLeft,
   PanelLeftClose,
-  X
+  X,
+  Radio
 } from 'lucide-react'
 import type { NavMenu } from '../types/dashboard'
 import type { AuthUser } from '../types/auth'
@@ -82,8 +83,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const canUserMaster = allowed.includes('User Master')
   const canStockroomMaster =
     allowed.includes('Stock Room Master') || allowed.includes('Stockroom Master')
+  const canReaderMaster =
+    allowed.includes('Reader Master') || canCentral || canStore
   const canMaster =
-    allowed.includes('Master') || canUserMaster || canStockroomMaster
+    allowed.includes('Master') || canUserMaster || canStockroomMaster || canReaderMaster
   const canReport = allowed.includes('Report')
 
   return (
@@ -269,6 +272,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         >
                           <Building2 className="w-4 h-4 text-[#171717] dark:text-[#EDEDED] shrink-0" />
                           <span className="whitespace-nowrap truncate">Stockroom Master</span>
+                        </button>
+                      )}
+                      {canReaderMaster && (
+                        <button
+                          onClick={() => handleSelectMenu('reader-master')}
+                          className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold transition-colors cursor-pointer overflow-hidden ${activeMenu === 'reader-master'
+                            ? 'bg-[#EDEAE2] dark:bg-[#252525] text-[#171717] dark:text-white shadow-xs'
+                            : 'text-[#555555] dark:text-[#A0A0A0] hover:bg-[#EFECE5] dark:hover:bg-[#1E1E1E] hover:text-[#171717] dark:hover:text-white'
+                            }`}
+                        >
+                          <Radio className="w-4 h-4 text-[#171717] dark:text-[#EDEDED] shrink-0" />
+                          <span className="whitespace-nowrap truncate">Reader Master</span>
                         </button>
                       )}
                     </div>

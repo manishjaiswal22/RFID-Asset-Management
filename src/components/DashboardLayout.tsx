@@ -8,6 +8,7 @@ import { CentralDashboard } from './CentralDashboard'
 import { StoreDashboard } from './StoreDashboard'
 import { UserMaster } from './UserMaster'
 import { StoreMaster } from './StoreMaster'
+import { ReaderMaster } from './ReaderMaster'
 import { ReportsView } from './ReportsView'
 
 interface DashboardLayoutProps {
@@ -104,8 +105,9 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ onLogout, curr
                 onStoreChange={setStockRoomDashboardStoreId}
               />
             )}
-            {(activeMenu === 'user-master' || activeMenu === 'reader-master') && <UserMaster />}
+            {activeMenu === 'user-master' && <UserMaster />}
             {activeMenu === 'store-master' && <StoreMaster />}
+            {activeMenu === 'reader-master' && <ReaderMaster />}
             {activeMenu === 'report' && <ReportsView />}
           </div>
         </main>
