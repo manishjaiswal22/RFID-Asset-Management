@@ -12,7 +12,7 @@ export const BottomCurvedFooter: React.FC = () => {
         <div className="bg-[#171717] h-12 sm:h-14 pl-4 sm:pl-8 pr-3 sm:pr-5 flex items-center shrink-0 z-10">
           <div className="flex flex-col justify-center">
             <span className="text-xs sm:text-sm font-bold text-white tracking-wide whitespace-nowrap">
-              Version 1.0.0
+              Version 1.0.1
             </span>
             <span className="text-[10px] sm:text-[11px] text-[#99958D] font-medium hidden sm:block whitespace-nowrap">
               Wipro IT Hardware Asset Management System

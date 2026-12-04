@@ -10,7 +10,7 @@ export const DashboardFooter: React.FC = () => {
     <footer className="min-h-11 sm:h-13 px-3 sm:px-6 py-1.5 flex items-center justify-between gap-2 bg-[#F6F5F1] dark:bg-[#121212] text-xs text-[#666666] dark:text-[#A0A0A0] select-none shrink-0 border-t border-[#EAE7DF]/40 dark:border-[#262626]">
       <div className="shrink-0">
         <span className="font-semibold text-[#171717] dark:text-[#EDEDED] text-[11px] sm:text-sm">
-          Version 1.0.0
+          Version 1.0.1
         </span>
       </div>
 
