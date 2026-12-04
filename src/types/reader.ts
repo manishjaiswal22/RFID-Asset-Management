@@ -3,6 +3,7 @@ export interface ReaderConfigItem {
   stockroomId?: number | null
   stockroomName: string
   readerMac: string
+  readerIp?: string | null
   readerAntenna?: number | null
   createdDate?: string | null
   modifiedDate?: string | null
@@ -34,12 +35,14 @@ export interface ReaderListResponse {
 export interface CreateReaderRequest {
   stockroomId: number
   readerMac: string
+  readerIp?: string | null
   readerAntenna?: number | null
 }
 
 export interface UpdateReaderRequest {
   stockroomId: number
   readerMac: string
+  readerIp?: string | null
   readerAntenna?: number | null
 }
 

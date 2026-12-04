@@ -57,6 +57,7 @@ export const ReaderMaster: React.FC = () => {
   const [editingReader, setEditingReader] = useState<ReaderConfigItem | null>(null)
   const [formStockroomId, setFormStockroomId] = useState<number>(0)
   const [formReaderMac, setFormReaderMac] = useState('')
+  const [formReaderIp, setFormReaderIp] = useState('')
   const [formAntenna, setFormAntenna] = useState<string>('1')
   const [isSaving, setIsSaving] = useState(false)
 
@@ -118,6 +119,7 @@ export const ReaderMaster: React.FC = () => {
         : stockrooms[0]?.stockroomId || 0
     )
     setFormReaderMac('')
+    setFormReaderIp('')
     setFormAntenna('1')
     setIsModalOpen(true)
   }
@@ -126,6 +128,7 @@ export const ReaderMaster: React.FC = () => {
     setEditingReader(item)
     setFormStockroomId(item.stockroomId || stockrooms[0]?.stockroomId || 0)
     setFormReaderMac(item.readerMac || '')
+    setFormReaderIp(item.readerIp && item.readerIp !== 'N/A' ? item.readerIp : '')
     setFormAntenna(item.readerAntenna != null ? String(item.readerAntenna) : '')
     setIsModalOpen(true)
   }
@@ -152,6 +155,7 @@ export const ReaderMaster: React.FC = () => {
       const payload = {
         stockroomId: formStockroomId,
         readerMac: formReaderMac.trim(),
+        readerIp: formReaderIp.trim() || null,
         readerAntenna: antennaNum
       }
       const res = editingReader
@@ -255,7 +259,8 @@ export const ReaderMaster: React.FC = () => {
             <colgroup>
               <col className="w-14" />
               <col />
-              <col className="w-[28%]" />
+              <col className="w-[22%]" />
+              <col className="w-[18%]" />
               <col className="w-22" />
             </colgroup>
             <thead>
@@ -269,6 +274,9 @@ export const ReaderMaster: React.FC = () => {
                 <th className="py-2 px-3 text-[10px] font-bold uppercase tracking-wider text-[#475569] dark:text-[#94A3B8]">
                   Reader MAC
                 </th>
+                <th className="py-2 px-3 text-[10px] font-bold uppercase tracking-wider text-[#475569] dark:text-[#94A3B8]">
+                  Reader IP
+                </th>
                 <th className="py-2 px-3 text-[10px] font-bold uppercase tracking-wider text-[#475569] dark:text-[#94A3B8] text-right">
                   Actions
                 </th>
@@ -277,7 +285,7 @@ export const ReaderMaster: React.FC = () => {
             <tbody className="divide-y divide-[#EAE7DF]/60 dark:divide-[#2C2C2C]">
               {isLoading ? (
                 <tr>
-                  <td colSpan={4} className="py-10 text-center text-[#99958D]">
+                  <td colSpan={5} className="py-10 text-center text-[#99958D]">
                     <div className="inline-flex items-center gap-2">
                       <Loader2 className="w-4 h-4 animate-spin text-[#1D63ED]" />
                       <span>Loading reader configurations...</span>
@@ -286,7 +294,7 @@ export const ReaderMaster: React.FC = () => {
                 </tr>
               ) : readers.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="py-10 text-center text-[#99958D]">
+                  <td colSpan={5} className="py-10 text-center text-[#99958D]">
                     No reader configurations found.
                   </td>
                 </tr>
@@ -308,6 +316,9 @@ export const ReaderMaster: React.FC = () => {
                     </td>
                     <td className="py-2 px-3 font-mono font-bold text-[#1D63ED] dark:text-[#60A5FA]">
                       {item.readerMac}
+                    </td>
+                    <td className="py-2 px-3 font-mono text-[#475569] dark:text-[#CBD5E1]">
+                      {item.readerIp || 'N/A'}
                     </td>
                     <td className="py-2 px-3 text-right">
                       <button
@@ -412,6 +423,19 @@ export const ReaderMaster: React.FC = () => {
                   onChange={(e) => setFormReaderMac(e.target.value)}
                   className="w-full h-9 px-3 text-xs font-mono bg-white dark:bg-[#181818] border border-[#EAE7DF] dark:border-[#333333] rounded-xl text-[#171717] dark:text-[#EDEDED] outline-none focus:border-[#1D63ED]"
                   required
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10.5px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] mb-1">
+                  Reader IP Address
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. 10.153.31.200"
+                  value={formReaderIp}
+                  onChange={(e) => setFormReaderIp(e.target.value)}
+                  className="w-full h-9 px-3 text-xs font-mono bg-white dark:bg-[#181818] border border-[#EAE7DF] dark:border-[#333333] rounded-xl text-[#171717] dark:text-[#EDEDED] outline-none focus:border-[#1D63ED]"
                 />
               </div>
 
