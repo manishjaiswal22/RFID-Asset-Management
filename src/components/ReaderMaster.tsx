@@ -1,20 +1,20 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import {
   Radio,
   Building2,
   Plus,
   Search,
-  Edit2,
+  Pencil,
   X,
   Loader2,
   ChevronLeft,
-  ChevronRight,
-  ChevronDown,
-  Check
+  ChevronRight
 } from 'lucide-react'
 import { Toast, type ToastNotification } from './Toast'
+import StoreFilter, { type StoreItem } from './StoreFilter'
 import { readerService } from '../services/readerService'
 import { authService } from '../services/authService'
+import { getStockroomKeywords } from '../utils/stockroomSearch'
 import { useDebounce } from '../utils/useDebounce'
 import type {
   ReaderConfigItem,
@@ -59,28 +59,18 @@ export const ReaderMaster: React.FC = () => {
   const [formReaderMac, setFormReaderMac] = useState('')
   const [formAntenna, setFormAntenna] = useState<string>('1')
   const [isSaving, setIsSaving] = useState(false)
-  const [isStockroomMenuOpen, setIsStockroomMenuOpen] = useState(false)
-  const [stockroomSearch, setStockroomSearch] = useState('')
-  const stockroomMenuRef = React.useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    if (!isStockroomMenuOpen) return
-    const handleOutside = (e: MouseEvent) => {
-      if (stockroomMenuRef.current && !stockroomMenuRef.current.contains(e.target as Node)) {
-        setIsStockroomMenuOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', handleOutside)
-    return () => document.removeEventListener('mousedown', handleOutside)
-  }, [isStockroomMenuOpen])
-
-  const filteredStockrooms = stockrooms.filter((s) =>
-    !stockroomSearch.trim()
-      ? true
-      : s.stockroomName.toLowerCase().includes(stockroomSearch.trim().toLowerCase())
+  const stockroomFilterItems = useMemo<StoreItem[]>(
+    () =>
+      stockrooms.map((s) => ({
+        id: String(s.stockroomId),
+        storeCode: `SR-${s.stockroomId}`,
+        name: s.stockroomName,
+        location: s.stockroomName,
+        keywords: getStockroomKeywords(s.stockroomName, s.stockroomId)
+      })),
+    [stockrooms]
   )
-  const selectedStockroomLabel =
-    stockrooms.find((s) => s.stockroomId === formStockroomId)?.stockroomName || ''
 
   const fetchReaders = useCallback(async () => {
     setIsLoading(true)
@@ -189,56 +179,31 @@ export const ReaderMaster: React.FC = () => {
     <div className="w-full min-h-[calc(100vh-140px)] flex flex-col space-y-4">
       <Toast notification={notification} onClose={() => setNotification(null)} />
 
-      {/* Header */}
+      {/* Header Bar (Matching Stockroom Master / User Master) */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-lg sm:text-xl font-bold text-[#171717] dark:text-[#EDEDED] tracking-tight flex items-center gap-2">
-            <Radio className="w-5 h-5 text-[#1D63ED]" />
-            <span>Reader Master</span>
-          </h1>
-          <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5">
-            Configure RFID reader MAC addresses, antennas, and stockroom mappings
-          </p>
-        </div>
+        <h1 className="text-lg sm:text-xl font-bold text-[#171717] dark:text-[#EDEDED] tracking-tight">
+          Reader Master
+        </h1>
 
-        <button
-          type="button"
-          onClick={openAddModal}
-          className="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-xl bg-[#1D63ED] hover:bg-[#1553CC] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Reader</span>
-        </button>
-      </div>
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-white dark:bg-[#1E1E1E] border border-[#EAE7DF] dark:border-[#333333] text-xs font-semibold text-[#171717] dark:text-[#EDEDED] shadow-2xs tabular-nums">
+            <Radio className="w-3.5 h-3.5 text-[#1D63ED] dark:text-[#60A5FA]" />
+            <span>Total: {summary.totalReaders}</span>
+          </span>
 
-      {/* Summary KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div className="bg-white dark:bg-[#1E1E1E] rounded-2xl border border-[#EAE7DF] dark:border-[#2C2C2C] p-4 flex items-center justify-between shadow-2xs">
-          <div>
-            <p className="text-xs font-semibold text-[#1D63ED] dark:text-[#60A5FA]">
-              Total Readers
-            </p>
-            <p className="text-2xl font-bold text-[#171717] dark:text-[#EDEDED] mt-1 tabular-nums">
-              {summary.totalReaders}
-            </p>
-          </div>
-          <div className="w-11 h-11 rounded-2xl bg-[#F0F6FF] dark:bg-[#132238] flex items-center justify-center text-[#1D63ED] dark:text-[#60A5FA]">
-            <Radio className="w-5 h-5" />
-          </div>
-        </div>
+          <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-[#ECFDF5] dark:bg-[#064E3B]/40 border border-[#A7F3D0]/70 dark:border-[#047857]/50 text-xs font-semibold text-[#059669] dark:text-[#34D399] tabular-nums">
+            <Building2 className="w-3.5 h-3.5" />
+            <span>Stockrooms: {summary.configuredStockrooms}</span>
+          </span>
 
-        <div className="bg-white dark:bg-[#1E1E1E] rounded-2xl border border-[#EAE7DF] dark:border-[#2C2C2C] p-4 flex items-center justify-between shadow-2xs">
-          <div>
-            <p className="text-xs font-semibold text-[#059669] dark:text-[#34D399]">
-              Configured Stockrooms
-            </p>
-            <p className="text-2xl font-bold text-[#171717] dark:text-[#EDEDED] mt-1 tabular-nums">
-              {summary.configuredStockrooms}
-            </p>
-          </div>
-          <div className="w-11 h-11 rounded-2xl bg-[#ECFDF5] dark:bg-[#064E3B]/40 flex items-center justify-center text-[#059669] dark:text-[#34D399]">
-            <Building2 className="w-5 h-5" />
-          </div>
+          <button
+            type="button"
+            onClick={openAddModal}
+            className="inline-flex items-center justify-center gap-1.5 h-8.5 px-4 rounded-xl bg-[#171717] hover:bg-[#2E2E2E] dark:bg-white dark:hover:bg-[#E5E5E5] text-white dark:text-[#171717] text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add Reader</span>
+          </button>
         </div>
       </div>
 
@@ -349,10 +314,10 @@ export const ReaderMaster: React.FC = () => {
                         type="button"
                         onClick={() => openEditModal(item)}
                         title="Edit reader configuration"
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#EAE7DF] dark:border-[#333333] bg-white dark:bg-[#1E1E1E] text-[#171717] dark:text-[#EDEDED] hover:border-[#1D63ED] hover:text-[#1D63ED] transition-colors cursor-pointer"
+                        aria-label="Edit reader configuration"
+                        className="inline-flex items-center justify-center p-1.5 rounded-lg text-[#64748B] dark:text-[#94A3B8] hover:text-[#1D63ED] dark:hover:text-[#60A5FA] hover:bg-[#EFF6FF] dark:hover:bg-[#1E3A8A]/30 transition-colors cursor-pointer"
                       >
-                        <Edit2 className="w-3 h-3" />
-                        <span>Edit</span>
+                        <Pencil className="w-3.5 h-3.5" />
                       </button>
                     </td>
                   </tr>
@@ -420,96 +385,20 @@ export const ReaderMaster: React.FC = () => {
             </div>
 
             <form onSubmit={handleSubmit} className="p-5 space-y-4">
-              <div ref={stockroomMenuRef} className="relative">
+              <div>
                 <label className="block text-[10.5px] font-bold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] mb-1">
                   Stockroom *
                 </label>
-                <button
-                  type="button"
+                <StoreFilter
+                  currentUser={currentUser}
+                  stores={stockroomFilterItems}
+                  selectedStore={formStockroomId ? String(formStockroomId) : ''}
+                  onStoreChange={(storeId) => setFormStockroomId(Number(storeId) || 0)}
+                  allowAll={false}
+                  fullWidth
                   disabled={!isAdmin && Boolean(currentUser?.stockroomId)}
-                  onClick={() => {
-                    setIsStockroomMenuOpen((prev) => !prev)
-                    setStockroomSearch('')
-                  }}
-                  className={`w-full h-9 px-3 bg-white dark:bg-[#181818] border rounded-xl flex items-center justify-between gap-2 text-xs font-medium transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
-                    isStockroomMenuOpen
-                      ? 'border-[#1D63ED] ring-2 ring-[#1D63ED]/15'
-                      : 'border-[#EAE7DF] dark:border-[#333333] hover:border-[#CBD5E1] dark:hover:border-[#444444]'
-                  }`}
-                >
-                  <span
-                    className={`truncate ${
-                      selectedStockroomLabel
-                        ? 'text-[#171717] dark:text-[#EDEDED]'
-                        : 'text-[#99958D]'
-                    }`}
-                  >
-                    {selectedStockroomLabel || 'Select Stockroom'}
-                  </span>
-                  <ChevronDown
-                    className={`w-3.5 h-3.5 text-[#94A3B8] shrink-0 transition-transform duration-150 ${
-                      isStockroomMenuOpen ? 'rotate-180' : ''
-                    }`}
-                  />
-                </button>
-
-                {isStockroomMenuOpen && (
-                  <div className="absolute left-0 right-0 top-full mt-1.5 bg-white dark:bg-[#1C1C1C] border border-[#EAE7DF] dark:border-[#333333] rounded-xl shadow-xl z-50 overflow-hidden">
-                    <div className="p-2 border-b border-[#EAE7DF]/70 dark:border-[#2C2C2C] bg-[#FAF9F6] dark:bg-[#232323]">
-                      <div className="relative">
-                        <Search className="w-3.5 h-3.5 text-[#99958D] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                        <input
-                          type="text"
-                          autoFocus
-                          placeholder="Search stockroom..."
-                          value={stockroomSearch}
-                          onChange={(e) => setStockroomSearch(e.target.value)}
-                          className="w-full h-7.5 pl-8 pr-7 text-xs bg-white dark:bg-[#181818] border border-[#EAE7DF] dark:border-[#333333] rounded-lg text-[#171717] dark:text-[#EDEDED] placeholder-[#99958D] outline-none focus:border-[#1D63ED]"
-                        />
-                        {stockroomSearch && (
-                          <button
-                            type="button"
-                            onClick={() => setStockroomSearch('')}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 text-[#99958D] hover:text-[#171717] dark:hover:text-white cursor-pointer"
-                          >
-                            <X className="w-3 h-3" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="max-h-52 overflow-y-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                      {filteredStockrooms.length === 0 ? (
-                        <div className="px-3 py-3 text-center text-xs text-[#99958D]">
-                          No matching stockrooms
-                        </div>
-                      ) : (
-                        filteredStockrooms.map((s) => {
-                          const active = s.stockroomId === formStockroomId
-                          return (
-                            <button
-                              key={s.stockroomId}
-                              type="button"
-                              onClick={() => {
-                                setFormStockroomId(s.stockroomId)
-                                setIsStockroomMenuOpen(false)
-                                setStockroomSearch('')
-                              }}
-                              className={`w-full text-left px-3 py-2 text-xs flex items-center justify-between gap-2 cursor-pointer transition-colors ${
-                                active
-                                  ? 'bg-[#E0F2FE] dark:bg-[#0284C7]/25 text-[#0369A1] dark:text-[#38BDF8] font-semibold'
-                                  : 'text-[#475569] dark:text-[#CBD5E1] hover:bg-[#FAF9F6] dark:hover:bg-[#252525]'
-                              }`}
-                            >
-                              <span className="truncate">{s.stockroomName}</span>
-                              {active && <Check className="w-3.5 h-3.5 shrink-0" />}
-                            </button>
-                          )
-                        })
-                      )}
-                    </div>
-                  </div>
-                )}
+                  placeholder="Select Stockroom"
+                />
               </div>
 
               <div>

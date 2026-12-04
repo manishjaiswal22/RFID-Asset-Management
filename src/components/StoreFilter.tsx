@@ -35,6 +35,10 @@ interface StoreFilterProps {
   onStoreChange?: (storeId: string) => void
   stores?: StoreItem[]
   className?: string
+  allowAll?: boolean
+  fullWidth?: boolean
+  disabled?: boolean
+  placeholder?: string
 }
 
 /**
@@ -47,12 +51,17 @@ export default function StoreFilter({
   defaultStore,
   onStoreChange,
   stores: externalStores,
-  className = ''
+  className = '',
+  allowAll = true,
+  fullWidth = false,
+  disabled = false,
+  placeholder = 'Select Stockroom'
 }: StoreFilterProps) {
   const activeUser = currentUser ?? authService.getUser()
   const isAdmin = (activeUser?.userType || '').toUpperCase() === 'ADMIN'
+  const canSelectAll = isAdmin && allowAll
 
-  const computedDefaultStore = defaultStore !== undefined ? defaultStore : (isAdmin ? 'all' : '')
+  const computedDefaultStore = defaultStore !== undefined ? defaultStore : (canSelectAll ? 'all' : '')
   const [internalStore, setInternalStore] = useState(computedDefaultStore)
   const [selectedStoreCache, setSelectedStoreCache] = useState<Record<string, StoreItem>>({})
   const [searchQuery, setSearchQuery] = useState('')
@@ -79,7 +88,7 @@ export default function StoreFilter({
       .then((data) => {
         if (mounted && data?.length) {
           const mapped: StoreItem[] = [
-            ...(isAdmin ? [{ id: 'all', storeCode: '', name: 'All Stockrooms', location: '' }] : []),
+            ...(canSelectAll ? [{ id: 'all', storeCode: '', name: 'All Stockrooms', location: '' }] : []),
             ...data.map((item) => ({
               id: String(item.stockroomId),
               storeCode: `SR-${item.stockroomId}`,
@@ -110,13 +119,13 @@ export default function StoreFilter({
         ? apiStores
         : DUMMY_STORES
 
-  // For non-admin (e.g. user type), strictly filter out "All Stockrooms" / id: 'all'
+  // For non-admin or when allowAll=false, strictly filter out "All Stockrooms" / id: 'all'
   const stores = useMemo(() => {
-    if (isAdmin) {
+    if (canSelectAll) {
       return rawStores
     }
     return rawStores.filter((s) => s.id !== 'all' && s.name.toLowerCase() !== 'all stockrooms')
-  }, [rawStores, isAdmin])
+  }, [rawStores, canSelectAll])
 
   const isMatch = (store: StoreItem, targetId?: string) => {
     if (!targetId) return false
@@ -132,10 +141,10 @@ export default function StoreFilter({
   const currentStore =
     stores.find((s) => isMatch(s, currentStoreId)) ||
     selectedStoreCache[currentStoreId] ||
-    stores[0] || {
-      id: isAdmin ? 'all' : '',
+    (allowAll ? stores[0] : undefined) || {
+      id: canSelectAll ? 'all' : '',
       storeCode: '',
-      name: isAdmin ? 'All Stockrooms' : 'Stockroom',
+      name: canSelectAll ? 'All Stockrooms' : placeholder,
       location: ''
     }
 
@@ -152,7 +161,7 @@ export default function StoreFilter({
 
   const handleSelect = (storeOrId: StoreItem | string) => {
     const storeId = typeof storeOrId === 'string' ? storeOrId : storeOrId.id
-    if (!isAdmin && storeId === 'all') return
+    if (!canSelectAll && storeId === 'all') return
 
     if (typeof storeOrId === 'object') {
       setSelectedStoreCache((prev) => ({
@@ -246,35 +255,36 @@ export default function StoreFilter({
   // Display stores: use live suggestions if available, else fallback to client-side tokenized & alias-aware search
   const displayStores = useMemo(() => {
     if (suggestions && suggestions.length > 0) {
-      if (isAdmin && matchStockroomSearch('All Stockrooms', debouncedSearch)) {
+      if (canSelectAll && matchStockroomSearch('All Stockrooms', debouncedSearch)) {
         return [{ id: 'all', storeCode: '', name: 'All Stockrooms', location: '' }, ...suggestions]
       }
       return suggestions
     }
 
     return stores.filter((s) => {
-      if (s.id === 'all') return isAdmin
+      if (s.id === 'all') return canSelectAll
       return matchStockroomSearch(s.name, debouncedSearch, s.keywords, s.storeCode || s.id)
     })
-  }, [suggestions, stores, isAdmin, debouncedSearch])
+  }, [suggestions, stores, canSelectAll, debouncedSearch])
 
   return (
-    <div ref={dropdownRef} className={`relative inline-block ${className}`}>
+    <div ref={dropdownRef} className={`relative ${fullWidth ? 'block w-full' : 'inline-block'} ${className}`}>
       {/* Dropdown Toggle Button */}
       <button
         type="button"
-        onClick={() => setIsOpen(!isOpen)}
+        disabled={disabled}
+        onClick={() => !disabled && setIsOpen(!isOpen)}
         title={currentStore.name}
-        className="w-full sm:w-auto h-8 px-3 bg-white dark:bg-[#1E1E1E] border border-[#EAE7DF] dark:border-[#2C2C2C] hover:border-[#D5D0C6] dark:hover:border-[#383838] rounded-2xl flex items-center justify-between gap-2 text-xs font-semibold text-[#171717] dark:text-[#EDEDED] transition-all cursor-pointer sm:min-w-[190px] max-w-full sm:max-w-[340px]"
+        className={`w-full ${fullWidth ? 'h-9 rounded-xl' : 'sm:w-auto h-8 rounded-2xl sm:min-w-[190px] sm:max-w-[340px]'} px-3 bg-white dark:bg-[#1E1E1E] border border-[#EAE7DF] dark:border-[#2C2C2C] hover:border-[#D5D0C6] dark:hover:border-[#383838] flex items-center justify-between gap-2 text-xs font-semibold text-[#171717] dark:text-[#EDEDED] transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed max-w-full`}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
       >
         <div className="flex items-center gap-1.5 truncate">
           <Building2 className="w-3.5 h-3.5 text-[#00a8e7] shrink-0" />
-          <span className="truncate text-xs">{currentStore.name}</span>
+          <span className={`truncate text-xs ${!currentStore.id ? 'text-[#99958D] font-normal' : ''}`}>{currentStore.name}</span>
         </div>
         <div className="flex items-center gap-1 shrink-0">
-          {isAdmin && currentStore.id !== 'all' && (
+          {canSelectAll && currentStore.id !== 'all' && (
             <TooltipBottom content="Reset to All Stockrooms">
               <span
                 onClick={(e) => {
@@ -298,7 +308,7 @@ export default function StoreFilter({
 
       {/* Stockroom Dropdown Menu (Wider to display full stockroom names cleanly, safe on mobile) */}
       {isOpen && (
-        <div className="absolute left-0 sm:left-auto right-0 mt-1.5 w-full sm:w-96 min-w-[250px] max-w-[calc(100vw-2rem)] bg-white dark:bg-[#1C1C1C] border border-[#EAE7DF] dark:border-[#2C2C2C] rounded-2xl shadow-xl z-50 animate-in fade-in slide-in-from-top-1 duration-150 overflow-hidden">
+        <div className={`absolute left-0 ${fullWidth ? 'right-0 w-full' : 'sm:left-auto right-0 w-full sm:w-96 min-w-[250px]'} mt-1.5 max-w-[calc(100vw-2rem)] bg-white dark:bg-[#1C1C1C] border border-[#EAE7DF] dark:border-[#2C2C2C] rounded-2xl shadow-xl z-50 animate-in fade-in slide-in-from-top-1 duration-150 overflow-hidden`}>
           {/* Search Box */}
           <div className="p-2.5 border-b border-[#EAE7DF]/70 dark:border-[#2C2C2C] bg-[#FAF9F6] dark:bg-[#232323]">
             <div className="relative">
