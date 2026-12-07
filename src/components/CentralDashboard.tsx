@@ -477,14 +477,14 @@ export const CentralDashboard: React.FC<CentralDashboardProps> = ({
         className="lg:sticky lg:top-14 lg:z-30 bg-white dark:bg-[#1C1C1C] flex flex-col space-y-2 sm:space-y-2.5 pb-2 -mt-0.5 sm:-mt-1 pt-0.5 transition-colors"
       >
         {/* Top Header Section */}
-        <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2 sm:gap-2.5 pb-1.5 sm:pb-2 border-b border-[#EAE7DF]/60 dark:border-[#2C2C2C] shrink-0">
+        <div className="flex flex-col min-[1100px]:flex-row min-[1100px]:items-center min-[1100px]:justify-between gap-2 sm:gap-2.5 pb-1.5 sm:pb-2 border-b border-[#EAE7DF]/60 dark:border-[#2C2C2C] shrink-0">
           <div className="min-w-0">
             <h2 className="text-base sm:text-lg font-bold text-[#171717] dark:text-[#EDEDED] tracking-tight whitespace-nowrap">
               Central Dashboard
             </h2>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap shrink-0 w-full xl:w-auto">
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap shrink-0 w-full min-[1100px]:w-auto">
             {/* Live / WebSocket Connection Status Pill */}
             <ConnectionStatusPill />
 

@@ -11,6 +11,7 @@ import {
   ChevronRight
 } from 'lucide-react'
 import { Toast, type ToastNotification } from './Toast'
+import { TooltipTop } from './Tooltip'
 import StoreFilter, { type StoreItem } from './StoreFilter'
 import { readerService } from '../services/readerService'
 import { authService } from '../services/authService'
@@ -179,6 +180,25 @@ export const ReaderMaster: React.FC = () => {
   const displayStart = totalRecords === 0 ? 0 : (currentPage - 1) * pageSize + 1
   const displayEnd = Math.min(currentPage * pageSize, totalRecords)
 
+  const getPageNumbers = () => {
+    if (totalPages <= 1) return [1]
+    const pages: (number | string)[] = []
+    if (totalPages <= 5) {
+      for (let i = 1; i <= totalPages; i++) {
+        pages.push(i)
+      }
+    } else {
+      if (currentPage <= 3) {
+        pages.push(1, 2, 3, 4, '...', totalPages)
+      } else if (currentPage >= totalPages - 2) {
+        pages.push(1, '...', totalPages - 3, totalPages - 2, totalPages - 1, totalPages)
+      } else {
+        pages.push(1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages)
+      }
+    }
+    return pages
+  }
+
   return (
     <div className="w-full min-h-[calc(100vh-140px)] flex flex-col space-y-4">
       <Toast notification={notification} onClose={() => setNotification(null)} />
@@ -282,20 +302,22 @@ export const ReaderMaster: React.FC = () => {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EAE7DF]/60 dark:divide-[#2C2C2C]">
-              {isLoading ? (
+            <tbody
+              className={`divide-y divide-[#EAE7DF]/60 dark:divide-[#2C2C2C] transition-opacity duration-200 ${
+                isLoading ? 'opacity-50' : 'opacity-100'
+              }`}
+            >
+              {readers.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="py-10 text-center text-[#99958D]">
-                    <div className="inline-flex items-center gap-2">
-                      <Loader2 className="w-4 h-4 animate-spin text-[#1D63ED]" />
-                      <span>Loading reader configurations...</span>
-                    </div>
-                  </td>
-                </tr>
-              ) : readers.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-10 text-center text-[#99958D]">
-                    No reader configurations found.
+                    {isLoading ? (
+                      <div className="inline-flex items-center gap-2">
+                        <Loader2 className="w-4 h-4 animate-spin text-[#1D63ED]" />
+                        <span>Loading reader configurations...</span>
+                      </div>
+                    ) : (
+                      'No reader configurations found.'
+                    )}
                   </td>
                 </tr>
               ) : (
@@ -338,33 +360,67 @@ export const ReaderMaster: React.FC = () => {
           </table>
         </div>
 
-        {/* Pagination Footer */}
-        <div className="px-4 py-2.5 border-t border-[#EAE7DF]/70 dark:border-[#2C2C2C] bg-[#FAF9F6]/80 dark:bg-[#232323] flex items-center justify-between text-xs text-[#64748B] dark:text-[#94A3B8]">
-          <span>
-            Showing <strong className="text-[#171717] dark:text-[#EDEDED]">{displayStart}</strong> to{' '}
-            <strong className="text-[#171717] dark:text-[#EDEDED]">{displayEnd}</strong> of{' '}
-            <strong className="text-[#171717] dark:text-[#EDEDED]">{totalRecords}</strong> readers
-          </span>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              disabled={currentPage <= 1}
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              className="w-7 h-7 flex items-center justify-center rounded-lg border border-[#EAE7DF] dark:border-[#333333] bg-white dark:bg-[#181818] disabled:opacity-30 cursor-pointer"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" />
-            </button>
-            <span className="px-2 font-semibold text-[#171717] dark:text-[#EDEDED]">
-              {currentPage} / {totalPages}
+        {/* Table Pagination Footer */}
+        <div className="px-3 py-2 border-t border-[#EAE7DF]/70 dark:border-[#2C2C2C] bg-[#FAF9F6]/80 dark:bg-[#232323] flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] sm:text-xs text-[#666666] dark:text-[#A0A0A0] shrink-0">
+          <div>
+            <span>
+              Showing{' '}
+              <strong className="text-[#171717] dark:text-[#EDEDED]">
+                {totalRecords === 0 ? 0 : displayStart}
+              </strong>{' '}
+              to{' '}
+              <strong className="text-[#171717] dark:text-[#EDEDED]">{displayEnd}</strong> of{' '}
+              <strong className="text-[#171717] dark:text-[#EDEDED]">{totalRecords}</strong> records
             </span>
-            <button
-              type="button"
-              disabled={currentPage >= totalPages}
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              className="w-7 h-7 flex items-center justify-center rounded-lg border border-[#EAE7DF] dark:border-[#333333] bg-white dark:bg-[#181818] disabled:opacity-30 cursor-pointer"
-            >
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
+          </div>
+
+          <div className="flex items-center gap-1">
+            <TooltipTop content="Previous page" disabled={currentPage === 1}>
+              <button
+                type="button"
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                disabled={currentPage === 1}
+                className="w-7 h-7 flex items-center justify-center rounded-xl border border-[#EAE7DF] dark:border-[#333333] bg-white dark:bg-[#181818] text-[#171717] dark:text-[#EDEDED] hover:bg-[#171717] hover:text-white dark:hover:bg-white dark:hover:text-[#171717] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+            </TooltipTop>
+
+            {getPageNumbers().map((pageNum, idx) => {
+              if (pageNum === '...') {
+                return (
+                  <span key={`ellipsis-${idx}`} className="px-1 text-[#99958D]">
+                    ...
+                  </span>
+                )
+              }
+              const isActive = currentPage === pageNum
+              return (
+                <button
+                  key={`page-${pageNum}`}
+                  type="button"
+                  onClick={() => setCurrentPage(Number(pageNum))}
+                  className={`min-w-7 h-7 px-2 flex items-center justify-center rounded-xl text-xs font-semibold select-none transition-colors cursor-pointer ${
+                    isActive
+                      ? 'bg-[#171717] text-white dark:bg-white dark:text-[#171717]'
+                      : 'border border-[#EAE7DF] dark:border-[#333333] bg-white dark:bg-[#181818] text-[#171717] dark:text-[#EDEDED] hover:bg-[#F3F1EA] dark:hover:bg-[#2C2C2C]'
+                  }`}
+                >
+                  {pageNum}
+                </button>
+              )
+            })}
+
+            <TooltipTop content="Next page" disabled={currentPage >= totalPages}>
+              <button
+                type="button"
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                disabled={currentPage >= totalPages}
+                className="w-7 h-7 flex items-center justify-center rounded-xl border border-[#EAE7DF] dark:border-[#333333] bg-white dark:bg-[#181818] text-[#171717] dark:text-[#EDEDED] hover:bg-[#171717] hover:text-white dark:hover:bg-white dark:hover:text-[#171717] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </TooltipTop>
           </div>
         </div>
       </div>

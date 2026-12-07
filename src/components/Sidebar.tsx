@@ -253,7 +253,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       {canUserMaster && (
                         <button
                           onClick={() => handleSelectMenu('user-master')}
-                          className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold transition-colors cursor-pointer overflow-hidden ${activeMenu === 'user-master' || activeMenu === 'reader-master'
+                          className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold transition-colors cursor-pointer overflow-hidden ${activeMenu === 'user-master'
                             ? 'bg-[#EDEAE2] dark:bg-[#252525] text-[#171717] dark:text-white shadow-xs'
                             : 'text-[#555555] dark:text-[#A0A0A0] hover:bg-[#EFECE5] dark:hover:bg-[#1E1E1E] hover:text-[#171717] dark:hover:text-white'
                             }`}

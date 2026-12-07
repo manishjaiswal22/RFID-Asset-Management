@@ -410,7 +410,7 @@ export const StoreMaster: React.FC = () => {
       <Toast notification={notification} onClose={() => setNotification(null)} />
 
       {/* Header & Metrics Overview */}
-      <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5 pb-2 border-b border-[#EAE7DF]/70 dark:border-[#2C2C2C] shrink-0">
+      <div className="flex flex-col min-[1100px]:flex-row min-[1100px]:items-center min-[1100px]:justify-between gap-2.5 pb-2 border-b border-[#EAE7DF]/70 dark:border-[#2C2C2C] shrink-0">
         <div className="min-w-0">
           <h2 className="text-base sm:text-lg font-bold text-[#171717] dark:text-[#EDEDED] tracking-tight whitespace-nowrap">
             Stockroom Master
